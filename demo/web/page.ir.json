@@ -7,7 +7,7 @@
       "title": "运营总览",
       "subtitle": "今天 · 实时数据",
       "avatar": true,
-      "id": "dashboard.screen.1.header.2"
+      "id": "dashboard.screen.1.header.1"
     },
     {
       "kind": "card",
@@ -36,10 +36,10 @@
               "trend": "down"
             }
           ],
-          "id": "dashboard.screen.1.card.3.statGrid.4"
+          "id": "dashboard.screen.1.card.2.statGrid.1"
         }
       ],
-      "id": "dashboard.screen.1.card.3"
+      "id": "dashboard.screen.1.card.2"
     },
     {
       "kind": "card",
@@ -67,10 +67,10 @@
               "tone": "danger"
             }
           ],
-          "id": "dashboard.screen.1.card.5.list.6"
+          "id": "dashboard.screen.1.card.3.list.1"
         }
       ],
-      "id": "dashboard.screen.1.card.5"
+      "id": "dashboard.screen.1.card.3"
     },
     {
       "kind": "row",
@@ -81,23 +81,23 @@
           "label": "导出报表",
           "action": "export",
           "intent": "primary",
-          "id": "dashboard.screen.1.row.7.button.8"
+          "id": "dashboard.screen.1.row.4.button.1"
         },
         {
           "kind": "button",
           "label": "查看详情",
           "action": "details",
           "intent": "secondary",
-          "id": "dashboard.screen.1.row.7.button.9"
+          "id": "dashboard.screen.1.row.4.button.2"
         }
       ],
-      "id": "dashboard.screen.1.row.7"
+      "id": "dashboard.screen.1.row.4"
     },
     {
       "kind": "text",
       "text": "本页面由后端逻辑生成，前端零手写。",
       "variant": "caption",
-      "id": "dashboard.screen.1.text.10"
+      "id": "dashboard.screen.1.text.5"
     }
   ],
   "id": "dashboard.screen.1"
