@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+*.log
+
+# Orca 在本目录下登记的空 worktree（与本仓库无关）
+LinkerFrame/
+
+# demo 生成产物：保留并提交，README 用它们做示例
+# demo/web/page.ir.json
+# demo/web/preview.html
+
+# 构建/临时
+dist/
+.tmp/

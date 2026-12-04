@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" role="img" aria-label="LinkerFrame how it works">
+  <defs>
+    <linearGradient id="fbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A0E1A"/><stop offset="1" stop-color="#10142A"/></linearGradient>
+    <linearGradient id="f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
+    <linearGradient id="f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#EC4899"/></linearGradient>
+    <linearGradient id="f3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+    <marker id="fah" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1180" height="300" rx="18" fill="url(#fbg)"/>
+
+  <!-- card 1 -->
+  <g transform="translate(36 54)">
+    <rect width="340" height="196" rx="20" fill="#11162B" stroke="url(#f1)" stroke-opacity="0.55"/>
+    <rect x="24" y="24" width="46" height="46" rx="13" fill="url(#f1)"/>
+    <text x="47" y="55" text-anchor="middle" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#fff">1</text>
+    <text x="84" y="46" font-family="Inter, system-ui" font-size="19" font-weight="800" fill="#F9FAFB">写后端页面逻辑</text>
+    <text x="84" y="68" font-family="Inter, system-ui" font-size="13" font-weight="500" fill="#94A3B8">Write backend page logic</text>
+    <text x="24" y="106" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">用 TypeScript / Go / Rust 描述</text>
+    <text x="24" y="130" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">页面：数据模型 + 布局 + 交互意图</text>
+    <rect x="24" y="150" width="292" height="30" rx="8" fill="#0B1020"/>
+    <text x="38" y="170" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#818CF8">page.dashboard({ data })</text>
+  </g>
+
+  <line x1="384" y1="152" x2="404" y2="152" stroke="#475569" stroke-width="3" marker-end="url(#fah)"/>
+
+  <!-- card 2 -->
+  <g transform="translate(412 54)">
+    <rect width="340" height="196" rx="20" fill="#11162B" stroke="url(#f2)" stroke-opacity="0.55"/>
+    <rect x="24" y="24" width="46" height="46" rx="13" fill="url(#f2)"/>
+    <text x="47" y="55" text-anchor="middle" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#fff">2</text>
+    <text x="84" y="46" font-family="Inter, system-ui" font-size="19" font-weight="800" fill="#F9FAFB">生成 Page Spec (IR)</text>
+    <text x="84" y="68" font-family="Inter, system-ui" font-size="13" font-weight="500" fill="#94A3B8">Compile to intermediate representation</text>
+    <text x="24" y="106" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">编译为「语言无关 · 渲染器无关」</text>
+    <text x="24" y="130" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">的标准 IR，唯一可信来源</text>
+    <rect x="24" y="150" width="292" height="30" rx="8" fill="#0B1020"/>
+    <text x="38" y="170" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#F472B6">Spec { type: "stat-card", … }</text>
+  </g>
+
+  <line x1="760" y1="152" x2="780" y2="152" stroke="#475569" stroke-width="3" marker-end="url(#fah)"/>
+
+  <!-- card 3 -->
+  <g transform="translate(788 54)">
+    <rect width="356" height="196" rx="20" fill="#11162B" stroke="url(#f3)" stroke-opacity="0.55"/>
+    <rect x="24" y="24" width="46" height="46" rx="13" fill="url(#f3)"/>
+    <text x="47" y="55" text-anchor="middle" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#04202A">3</text>
+    <text x="84" y="46" font-family="Inter, system-ui" font-size="19" font-weight="800" fill="#F9FAFB">多端渲染</text>
+    <text x="84" y="68" font-family="Inter, system-ui" font-size="13" font-weight="500" fill="#94A3B8">Render anywhere</text>
+    <text x="24" y="106" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">任意渲染器 + 同一套设计令牌</text>
+    <text x="24" y="130" font-family="Inter, system-ui" font-size="14" font-weight="500" fill="#CBD5E1">产出 React / Vue / Flutter / SwiftUI</text>
+    <g font-family="Inter, system-ui" font-size="11" font-weight="700">
+      <rect x="24" y="150" width="74" height="28" rx="14" fill="#61DAFB" fill-opacity="0.15" stroke="#61DAFB" stroke-opacity="0.5"/><text x="61" y="169" text-anchor="middle" fill="#A5F3FC">React</text>
+      <rect x="106" y="150" width="66" height="28" rx="14" fill="#42B883" fill-opacity="0.15" stroke="#42B883" stroke-opacity="0.5"/><text x="139" y="169" text-anchor="middle" fill="#A7F3D0">Vue</text>
+      <rect x="180" y="150" width="80" height="28" rx="14" fill="#54C5F8" fill-opacity="0.15" stroke="#54C5F8" stroke-opacity="0.5"/><text x="220" y="169" text-anchor="middle" fill="#A5F3FC">Flutter</text>
+      <rect x="268" y="150" width="88" height="28" rx="14" fill="#F05138" fill-opacity="0.15" stroke="#F05138" stroke-opacity="0.5"/><text x="312" y="169" text-anchor="middle" fill="#FECACA">SwiftUI</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+{
+  "name": "linkerframe",
+  "version": "0.1.0",
+  "description": "写一次后端页面逻辑，编译出 React / Vue / Flutter 多端 UI，设计令牌永不丢失。",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node demo/run.ts",
+    "build": "node demo/run.ts"
+  },
+  "keywords": [
+    "server-driven-ui",
+    "sdui",
+    "backend-driven-ui",
+    "design-tokens",
+    "codegen",
+    "multi-platform",
+    "ir"
+  ]
+}

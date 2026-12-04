@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="LinkerFrame logo">
+  <defs>
+    <linearGradient id="lf-g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="0.5" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="lf-g2" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <radialGradient id="lf-glow" cx="0.5" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="58" fill="#0B1020"/>
+  <rect x="6" y="6" width="244" height="244" rx="58" fill="url(#lf-glow)"/>
+  <rect x="6.5" y="6.5" width="243" height="243" rx="57.5" fill="none" stroke="url(#lf-g1)" stroke-opacity="0.5" stroke-width="1"/>
+  <g transform="translate(128 128)">
+    <rect x="-63" y="-30" width="126" height="60" rx="30" fill="none" stroke="url(#lf-g1)" stroke-width="15" transform="rotate(45)"/>
+    <rect x="-63" y="-30" width="126" height="60" rx="30" fill="none" stroke="url(#lf-g2)" stroke-width="15" transform="rotate(-45)"/>
+    <circle r="15" fill="#0B1020"/>
+    <circle r="15" fill="none" stroke="#F472B6" stroke-width="4"/>
+    <circle r="6" fill="#F9A8D4"/>
+  </g>
+</svg>

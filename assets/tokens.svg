@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 420" width="1180" height="420" role="img" aria-label="Design tokens are first class">
+  <defs>
+    <linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A0E1A"/><stop offset="1" stop-color="#10142A"/></linearGradient>
+    <linearGradient id="tbrand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#EC4899"/></linearGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A855F7"/></linearGradient>
+    <filter id="tglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+  <rect width="1180" height="420" rx="18" fill="url(#tbg)"/>
+  <text x="40" y="46" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#F9FAFB">Design Tokens <tspan fill="#A5B4FC">作为一等公民</tspan></text>
+
+  <!-- left code panel -->
+  <rect x="30" y="66" width="450" height="300" rx="16" fill="#0B0F1E" stroke="#312E81" stroke-opacity="0.8"/>
+  <circle cx="56" cy="90" r="5" fill="#F87171"/><circle cx="74" cy="90" r="5" fill="#FBBF24"/><circle cx="92" cy="90" r="5" fill="#34D399"/>
+  <text x="118" y="94" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#64748B">design-tokens.json</text>
+  <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="14">
+    <text x="52" y="132" fill="#64748B">// 唯一可信来源 · single source of truth</text>
+    <text x="52" y="162" fill="#E2E8F0">color.brand  <tspan fill="#818CF8">#6366F1</tspan></text>
+    <rect x="236" y="150" width="22" height="22" rx="6" fill="#6366F1"/>
+    <text x="52" y="196" fill="#E2E8F0">color.accent <tspan fill="#22D3EE">#22D3EE</tspan></text>
+    <rect x="236" y="184" width="22" height="22" rx="6" fill="#22D3EE"/>
+    <text x="52" y="230" fill="#E2E8F0">color.bg     <tspan fill="#94A3B8">#0B1020</tspan></text>
+    <rect x="236" y="218" width="22" height="22" rx="6" fill="#0B1020" stroke="#475569"/>
+    <text x="52" y="264" fill="#E2E8F0">radius.md    <tspan fill="#F472B6">12px</tspan></text>
+    <text x="52" y="298" fill="#E2E8F0">font.display <tspan fill="#34D399">"Inter"</tspan></text>
+    <text x="52" y="332" fill="#E2E8F0">space.unit   <tspan fill="#FBBF24">4px</tspan></text>
+  </g>
+
+  <!-- arrow -->
+  <text x="500" y="220" text-anchor="middle" font-family="Inter, system-ui" font-size="26" fill="#475569">→</text>
+
+  <!-- three theme previews -->
+  <!-- Light -->
+  <g transform="translate(518 74)">
+    <text x="0" y="16" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#E5E7EB">Light</text>
+    <rect y="26" width="192" height="262" rx="18" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <rect x="18" y="46" width="90" height="12" rx="6" fill="#4F46E5"/>
+    <rect x="18" y="70" width="150" height="50" rx="12" fill="#EEF2FF"/>
+    <text x="34" y="102" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#4F46E5">9,231</text>
+    <rect x="18" y="134" width="150" height="10" rx="5" fill="#CBD5E1"/>
+    <rect x="18" y="152" width="110" height="10" rx="5" fill="#CBD5E1"/>
+    <rect x="18" y="188" width="156" height="34" rx="17" fill="#4F46E5"/>
+    <text x="96" y="210" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#fff">Continue</text>
+    <rect x="18" y="234" width="156" height="34" rx="17" fill="#FCE7F3"/>
+    <text x="96" y="256" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#DB2777">Details</text>
+  </g>
+
+  <!-- Dark -->
+  <g transform="translate(730 74)">
+    <text x="0" y="16" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#E5E7EB">Dark</text>
+    <rect y="26" width="192" height="262" rx="18" fill="#0B1020" stroke="#1E2347"/>
+    <rect x="18" y="46" width="90" height="12" rx="6" fill="#A5B4FC"/>
+    <rect x="18" y="70" width="150" height="50" rx="12" fill="#1B2140"/>
+    <text x="34" y="102" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#A5B4FC">9,231</text>
+    <rect x="18" y="134" width="150" height="10" rx="5" fill="#334155"/>
+    <rect x="18" y="152" width="110" height="10" rx="5" fill="#334155"/>
+    <rect x="18" y="188" width="156" height="34" rx="17" fill="url(#tbrand)"/>
+    <text x="96" y="210" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#fff">Continue</text>
+    <rect x="18" y="234" width="156" height="34" rx="17" fill="#EC4899" fill-opacity="0.18"/>
+    <text x="96" y="256" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#F9A8D4">Details</text>
+  </g>
+
+  <!-- Neon -->
+  <g transform="translate(942 74)">
+    <text x="0" y="16" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#E5E7EB">Neon</text>
+    <rect y="26" width="192" height="262" rx="18" fill="#05060F" stroke="#22D3EE" stroke-opacity="0.5"/>
+    <g filter="url(#tglow)" opacity="0.5"><rect x="18" y="70" width="150" height="50" rx="12" fill="#22D3EE"/></g>
+    <rect x="18" y="46" width="90" height="12" rx="6" fill="#22D3EE"/>
+    <rect x="18" y="70" width="150" height="50" rx="12" fill="#0B1020" stroke="#22D3EE" stroke-opacity="0.6"/>
+    <text x="34" y="102" font-family="Inter, system-ui" font-size="22" font-weight="800" fill="#67E8F9">9,231</text>
+    <rect x="18" y="134" width="150" height="10" rx="5" fill="#1E293B"/>
+    <rect x="18" y="152" width="110" height="10" rx="5" fill="#1E293B"/>
+    <rect x="18" y="188" width="156" height="34" rx="17" fill="url(#neon)"/>
+    <text x="96" y="210" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#04121A">Continue</text>
+    <rect x="18" y="234" width="156" height="34" rx="17" fill="none" stroke="#A855F7" stroke-opacity="0.7"/>
+    <text x="96" y="256" text-anchor="middle" font-family="Inter, system-ui" font-size="13" font-weight="700" fill="#D8B4FE">Details</text>
+  </g>
+</svg>

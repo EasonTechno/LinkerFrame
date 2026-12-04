@@ -1,0 +1,253 @@
+<div align="center">
+
+<img src="assets/banner.svg" alt="LinkerFrame — 写一次后端页面逻辑，编译出多端 UI" width="100%" />
+
+<br/>
+
+**写一次后端页面逻辑，编译出 React · Vue · Flutter 多端 UI。设计令牌永不丢失，换后端如换插件。**
+
+<p>
+<img alt="license" src="https://img.shields.io/badge/license-MIT-7C6CF6?style=flat-square&labelColor=0B1020" />
+<img alt="status" src="https://img.shields.io/badge/status-early--preview-F472B6?style=flat-square&labelColor=0B1020" />
+<img alt="ir" src="https://img.shields.io/badge/IR-language--neutral-22D3EE?style=flat-square&labelColor=0B1020" />
+<img alt="renderers" src="https://img.shields.io/badge/renderers-React%20%C2%B7%20Vue%20%C2%B7%20Flutter-818CF8?style=flat-square&labelColor=0B1020" />
+</p>
+
+<p>
+<a href="#-什么是-linkerframe">是什么</a> ·
+<a href="#-解剖一页-linkerframe-anatomy">解剖图</a> ·
+<a href="#-快速开始">快速开始</a> ·
+<a href="#-核心概念">核心概念</a> ·
+<a href="#-定位与竞品">定位</a> ·
+<a href="docs/ARCHITECTURE.md">架构文档</a>
+</p>
+
+</div>
+
+---
+
+## ✦ 一句话
+
+> 前端不该是「换后端就重写」的负担。
+> **LinkerFrame 把前端变成一种编译目标** —— 你写后端页面逻辑，它编译出多端 UI，设计令牌始终由后端掌控。
+
+传统开发里，一个后端配一个前端，二者用 REST 临时粘合；换框架（Rust→Flutter）或换后端，UI 与设计令牌一起报废。
+LinkerFrame 在两者之间插入一层**语言无关、渲染器无关的 IR（页面描述中间层）**，让后端与前端各司其职、互不绑架。
+
+<div align="center">
+<img src="assets/architecture.svg" alt="架构总览：多语言后端 → LinkerFrame Core → 多渲染器" width="100%" />
+</div>
+
+---
+
+## ✦ 解剖一页 LinkerFrame · Anatomy
+
+> 一页应用被拆成 **6 层**。每层都可独立替换 —— 换后端不动设计，换前端不丢令牌。
+
+<div align="center">
+<img src="assets/anatomy.svg" alt="LinkerFrame 页面解剖爆炸图" width="100%" />
+</div>
+
+| # | 层 | 职责 | 可替换性 |
+|:-:|:--|:--|:--|
+| **01** | **Backend Logic** | 用 TS / Go / Rust 描述「数据 + 布局 + 交互意图」 | ✅ 换语言零成本 |
+| **02** | **Compiler** | 规范化、补默认值、分配稳定 id、校验 | 核心，稳定 |
+| **03** | **Page Spec · IR** | 语言无关 / 渲染器无关的页面描述，唯一可信来源 | 核心契约 |
+| **04** | **Token Engine** | DTCG 设计令牌，语义色 / 圆角 / 间距 / 字体 | ✅ 后端掌控 |
+| **05** | **Renderer ABI** | 渲染器适配接口，IR → 真实 UI | ✅ 换前端零成本 |
+| **06** | **Rendered UI** | React / Vue / Flutter / SwiftUI 的真实界面 | 任意扩展 |
+
+---
+
+## ✦ 它解决什么
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 😩 今天
+- 换后端 → 前端全部重写
+- 换前端框架 → 设计令牌全丢
+- 设计稿与代码各改各的，逐渐漂移
+- 一个功能，前后端两套逻辑对不齐
+
+</td>
+<td width="50%" valign="top">
+
+### ✨ 用 LinkerFrame
+- 换后端 → 只换「输入」，UI 不动
+- 换前端 → 只换「渲染器」，令牌不动
+- 令牌是后端一等公民，天然一致
+- 页面逻辑只有一份，编译到多端
+
+</td>
+</tr>
+</table>
+
+---
+
+## ✦ 三步工作流
+
+<div align="center">
+<img src="assets/flow.svg" alt="三步工作流：写后端逻辑 → 生成 IR → 多端渲染" width="100%" />
+</div>
+
+```ts
+// ① 后端页面逻辑（TS / Go / Rust 皆可，这里以 TS 示意）
+export function dashboard(data: DashboardData): PageDefinition {
+  return {
+    route: 'dashboard',
+    theme: 'brand',                       // 令牌主题，由后端决定
+    root: {
+      kind: 'screen',
+      title: '运营总览',
+      children: [
+        { kind: 'header', title: '运营总览', subtitle: '今天 · 实时数据', avatar: true },
+        { kind: 'card', title: '核心指标', children: [
+          { kind: 'statGrid', columns: 3, items: toStats(data) },
+        ]},
+        { kind: 'button', label: '导出报表', action: 'export', intent: 'primary' },
+      ],
+    },
+  };
+}
+```
+
+```jsonc
+// ② 编译产物：Page Spec (IR) —— 语言无关、渲染器无关
+{
+  "kind": "screen",
+  "title": "运营总览",
+  "children": [
+    { "kind": "header", "title": "运营总览", "id": "dashboard.screen.1.header.2" },
+    { "kind": "card", "title": "核心指标", "id": "dashboard.screen.1.card.3",
+      "children": [{ "kind": "statGrid", "columns": 3, "items": [/* … */] }] }
+  ]
+}
+```
+
+```
+// ③ 渲染到任意端（同一份 IR + 同一套令牌）
+$ linkerframe render --to web      →  HTML / React / Vue
+$ linkerframe render --to flutter  →  Flutter Widget
+```
+
+---
+
+## ✦ Design Tokens 是一等公民
+
+<div align="center">
+<img src="assets/tokens.svg" alt="同一套设计令牌渲染出 Light / Dark / Neon 三种主题" width="100%" />
+</div>
+
+令牌由**后端掌控**，渲染器只认语义（`brand` / `accent` / `success`…），从不硬编码色值。
+换后端、换渲染器，视觉语义都不漂移 —— 这就是「不会因为换框架而丢失设计 token」的机制保证。
+
+---
+
+## ✦ 快速开始
+
+```bash
+git clone https://github.com/<your-org>/LinkerFrame.git
+cd LinkerFrame
+
+# Node 24+ 原生执行 TS，无需构建
+node demo/run.ts
+```
+
+输出：
+
+```
+  ╭──────────────────────────────────────────────╮
+  │  LinkerFrame · build                          │
+  ╰──────────────────────────────────────────────╯
+  route     : dashboard
+  theme     : brand  (backend-controlled)
+  nodes     : 10
+  IR        : demo/web/page.ir.json
+  preview   : demo/web/preview.html
+```
+
+打开 `demo/web/preview.html`，你会看到**完全由后端逻辑生成**的界面 —— 前端零手写。
+
+> 💡 想换主题？把后端逻辑里的 `theme: 'brand'` 改成 `'light'` / `'dark'` / `'neon'`，重跑即可。UI 结构不变，视觉焕然一新。
+
+---
+
+## ✦ 核心概念
+
+<table>
+<tr><td width="140"><b>Page Spec (IR)</b></td><td>页面描述中间层。一棵声明式 UI 树，是「页面」的全部词汇表。语言无关、渲染器无关。</td></tr>
+<tr><td><b>Compiler</b></td><td>把后端页面逻辑规范化为 IR：补默认值、分配稳定 id、校验结构、装载令牌。</td></tr>
+<tr><td><b>Token Engine</b></td><td>设计令牌（DTCG 风格）解析与主题管理。语义色调 → 具体色值，渲染器永不碰硬编码。</td></tr>
+<tr><td><b>Renderer ABI</b></td><td>渲染器适配接口。任何前端（React/Vue/Flutter/SwiftUI）实现它即可消费同一份 IR。</td></tr>
+<tr><td><b>Stable id</b></td><td>编译期为每个节点分配稳定 id，支撑增量更新与远程 patch（SDUI 热更新）。</td></tr>
+</table>
+
+详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+---
+
+## ✦ 定位与竞品
+
+LinkerFrame 站在三类成熟方案的**交集**，做它们各自没做全的事：
+
+| 类别 | 代表 | 它做到了 | 它没做（LinkerFrame 的差异） |
+|:--|:--|:--|:--|
+| **Server-Driven UI** | DivKit、Beagle、Hyperview | 后端 JSON → 多端原生 | 规则是死 JSON、绑移动端、无令牌体系 |
+| **Schema → 管理后台** | Refine、React-Admin、AdminJS | API 结构 → 自动 CRUD | 锁死 React/MUI、只做后台 |
+| **自动 API** | Hasura | 数据库 → 自动 GraphQL | 只到 API，不出 UI |
+| **AI 生成 UI** | v0、Lovable、Bolt | 自然语言 → 整套 App | 不可控、难维护、令牌易漂移 |
+
+> **差异点**：后端语言无关 ＋ 同一逻辑编译多渲染器 ＋ 设计令牌后端一等公民 —— 三者交集目前无人同时做到。
+
+**诚实的边界**：SDUI 用灵活性换可控性，存在表达力天花板；AI 生成正在压低门槛。LinkerFrame 的护城河是 AI 给不了的**确定性**：可复现、可版本化、多端像素一致、令牌不漂移。
+
+---
+
+## ✦ 仓库结构
+
+```text
+LinkerFrame/
+├── packages/
+│   ├── core/                 # IR 类型 · Compiler · Token Engine（可运行）
+│   │   └── src/{spec,compile,tokens,index}.ts
+│   └── renderer-web/         # Web 渲染器：IR + 令牌 → HTML（可运行）
+├── demo/
+│   ├── backend/pages/        # 后端页面逻辑示例（只写逻辑，不写 UI）
+│   ├── run.ts                # 一键：编译 → IR → 预览
+│   └── web/                  # 产物：page.ir.json · preview.html
+├── assets/                   # README 图解（SVG）
+└── docs/ARCHITECTURE.md      # 架构与设计决策
+```
+
+---
+
+## ✦ Roadmap
+
+- [x] Page Spec (IR) 类型系统 + 稳定 id
+- [x] Compiler（规范化 / 校验）
+- [x] Token Engine（多主题）
+- [x] Web 渲染器 + 可跑 Demo
+- [ ] React / Vue 渲染器适配层
+- [ ] Flutter / SwiftUI 渲染器
+- [ ] Go / Rust 后端 SDK（产出同一 IR）
+- [ ] CLI（`linkerframe render --to <target>`）
+- [ ] 远程 patch / SDUI 热更新
+
+---
+
+## ✦ 贡献
+
+欢迎 Issue 与 PR。这个项目在**早期预览**阶段，方向与边界都还在打磨 —— 如果你也厌倦了「换后端就重写前端」，非常欢迎一起把它做出来。
+
+## ✦ License
+
+MIT © LinkerFrame Contributors
+
+<div align="center">
+<br/>
+<img src="assets/logo.svg" alt="LinkerFrame" width="56" />
+<br/>
+<sub><b>the frontend is a compilation target, not a rewrite.</b></sub>
+</div>
