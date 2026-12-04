@@ -9,12 +9,7 @@
 // - 附带 renderToStaticMarkup()：纯字符串 SSR，不依赖 DOM，方便在 Node 里测试。
 
 import type { CompiledPage } from '../../core/src/index.ts';
-import type {
-  RChild,
-  RElement,
-  RenderOptions,
-  StyleMap,
-} from '../../renderer-shared/src/index.ts';
+import type { RChild, RElement, RenderOptions, StyleMap } from '../../renderer-shared/src/index.ts';
 import { buildPage, escapeHtml, styleToCssText } from '../../renderer-shared/src/index.ts';
 
 /** 与 React.createElement 同签名的最小子集 */
@@ -68,10 +63,7 @@ export function createNodeView(
   options: RenderOptions = {},
 ) {
   return function NodeView(props: { page: CompiledPage; locale?: string }): unknown {
-    return treeToElement(
-      buildPage(props.page, { locale: props.locale ?? options.locale }),
-      h,
-    );
+    return treeToElement(buildPage(props.page, { locale: props.locale ?? options.locale }), h);
   };
 }
 
@@ -130,10 +122,7 @@ function serializeVNode(node: unknown): string {
  * 纯字符串 SSR：React 组件树 → HTML。
  * 不依赖 react-dom / DOM 环境，可在 Node 测试里直接断言。
  */
-export function renderToStaticMarkup(
-  page: CompiledPage,
-  options: RenderOptions = {},
-): string {
+export function renderToStaticMarkup(page: CompiledPage, options: RenderOptions = {}): string {
   return serializeVNode(renderPage(page, defaultCreateElement, options));
 }
 

@@ -3,11 +3,7 @@
 // 同一份逻辑同时提供 en / zh-CN 文案；语言在渲染时决定，IR 本身保持语言无关。
 // 同一份逻辑，无论用 TS / Go / Rust 写，产出的 IR 完全一致。
 
-import type {
-  PageDefinition,
-  StatItem,
-  ListItem,
-} from '../../../packages/core/src/index.ts';
+import type { PageDefinition, StatItem, ListItem } from '../../../packages/core/src/index.ts';
 
 export interface ChannelData {
   id: 'web' | 'app' | 'social';

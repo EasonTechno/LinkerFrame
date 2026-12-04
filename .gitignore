@@ -11,4 +11,9 @@ LinkerFrame/
 
 # 构建/临时
 dist/
+.build/
+*.tsbuildinfo
 .tmp/
+
+# 本地打包
+*.tgz

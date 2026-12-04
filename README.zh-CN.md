@@ -172,6 +172,59 @@ Flutter / SwiftUI 渲染器尚未实现，不在当前能力范围内。
 
 ---
 
+## ✦ 从 npm 安装与使用
+
+发布包自带构建好的 ESM（`dist/*.js`）与类型声明（`dist/*.d.ts`），CLI 与所有渲染器在 **Node 20+** 上无需 TypeScript loader 即可运行；仓库本身仍用 Node 24 原生执行 TS。
+
+```bash
+# 发布后（CLI 会带上 5 个 @linkerframe/* 包）
+npm install linkerframe
+
+# 页面文件导出 PageDefinition；消费者项目需为 ESM
+#（package.json 里 "type": "module"，或页面文件用 .mts）
+npx linkerframe build page.ts
+npx linkerframe render --to react --locale zh-CN page.ts --out ./out
+npx linkerframe render --to web   --locale zh-CN page.ts --out ./out/preview.html
+```
+
+`--out` 可给文件或目录（目录时自动写入 `preview.html` / `App.ts`）。不依赖 registry 时，可在本仓库打出 tarball 再装进空项目：
+
+```bash
+npm pack -w linkerframe -w @linkerframe/core -w @linkerframe/renderer-shared \
+  -w @linkerframe/renderer-web -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
+  --pack-destination ./packs
+
+mkdir -p /tmp/consumer && cd /tmp/consumer
+npm init -y && npm pkg set type=module
+npm install /path/to/LinkerFrame/packs/*.tgz
+npx linkerframe build page.ts
+```
+
+### 开发命令（Node 24+）
+
+```bash
+npm ci              # 安装锁定版本的工具链（TypeScript / Biome / Changesets）
+npm run typecheck   # tsc --noEmit
+npm run lint        # biome check
+npm test            # node --test（42 条）
+npm run build       # 每个包 → dist/*.js + dist/*.d.ts
+npm run format      # biome format --write
+node demo/run.ts    # 直接跑源码，无需构建
+```
+
+### 发布流程（Changesets）
+
+```bash
+npx changeset             # 记录变更并选择 semver 升级
+npm run version-packages  # 应用版本号与 changelog
+npm run build && npm test
+npm run release           # changeset publish（需要 npm login 或 NPM_TOKEN）
+```
+
+仓库不会自动发布；`npm run release` 是唯一发布步骤，且需要 registry 凭据。
+
+---
+
 ## ✦ 快速开始
 
 ```bash
@@ -259,20 +312,30 @@ LinkerFrame 站在三类成熟方案的**交集**，做它们各自没做全的�
 
 ```text
 LinkerFrame/
+├── package.json              # 私有根包：workspaces + 共享脚本
+├── tsconfig.base.json        # 共享编译选项（.ts 导入 → .js）
+├── tsconfig.json             # typecheck 程序（packages + demo + tests）
+├── biome.json                # lint + format
+├── .changeset/               # 版本/发布配置（Changesets）
+├── .github/workflows/ci.yml  # test（Node 24）+ pack-install（Node 22）
+├── scripts/build.mjs         # 逐包构建（staging 改写跨包导入）
 ├── packages/
-│   ├── core/                 # IR 类型 · Compiler · Token Engine
+│   ├── core/                 # @linkerframe/core —— IR · Compiler · Token Engine
+│   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
+│   │   ├── tsconfig.json
 │   │   └── src/{spec,compile,tokens,index}.ts
-│   ├── renderer-shared/      # 公共遍历 + 渲染期 i18n 文案解析
-│   ├── renderer-web/         # Web 渲染器：渲染树 → HTML 字符串
-│   ├── renderer-react/       # React 渲染器：函数组件 + 字符串 SSR
-│   ├── renderer-vue/         # Vue 渲染器：h() 渲染函数 + 字符串 SSR
-│   └── cli/                  # CLI 逻辑：build / render / 参数解析
-├── bin/linkerframe.mjs       # 命令行入口（node 直接执行）
+│   ├── renderer-shared/      # @linkerframe/renderer-shared
+│   ├── renderer-web/         # @linkerframe/renderer-web
+│   ├── renderer-react/       # @linkerframe/renderer-react
+│   ├── renderer-vue/         # @linkerframe/renderer-vue
+│   └── cli/                  # linkerframe —— build / render，bin → dist/bin.js
+├── bin/linkerframe.mjs       # 开发期转发入口（node 直接执行）
 ├── demo/
 │   ├── backend/pages/        # 后端页面逻辑示例（只写逻辑，不写 UI）
 │   ├── run.ts                # 一键：编译 → IR → en/zh-CN 预览 + 一致性校验
 │   └── web/                  # 产物：IR、preview.html、react|vue 的 App.ts
 ├── tests/                    # node:test：core / i18n / 三渲染器一致性 / CLI
+├── types/node-runtime.d.ts   # 最小 Node 类型声明（不引入 @types/node）
 ├── assets/                   # README 图解（SVG）
 ├── docs/
 │   ├── ARCHITECTURE.md       # 英文架构与设计决策
@@ -293,6 +356,8 @@ LinkerFrame/
 - [x] CLI（`linkerframe build` / `linkerframe render --to web|react|vue`）
 - [x] Node 内置测试（`node --test`，覆盖 stable id / 令牌 / 三端一致性 / CLI）
 - [x] 框架级多语言（`{ t: 'key' }` 引用、渲染期 locale 解析、`--locale`）
+- [x] 可安装 npm 包（workspaces、`dist/*.js` + `dist/*.d.ts`）与 CI（`test` + `pack-install`）
+- [x] Changesets 发布流程（发布需要 npm token）
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**，Roadmap 待办
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

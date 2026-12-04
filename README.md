@@ -172,6 +172,59 @@ Swap the backend or the renderer, and the visual semantics still don't drift —
 
 ---
 
+## ✦ Install and use from npm
+
+The published packages ship prebuilt ESM (`dist/*.js`) plus type declarations (`dist/*.d.ts`), so the CLI and every renderer run on **Node 20+** without a TypeScript loader. The repository itself still runs TypeScript natively on Node 24.
+
+```bash
+# once published (the CLI depends on the five @linkerframe/* packages)
+npm install linkerframe
+
+# a page file exports a PageDefinition; the consumer package must be ESM
+# ("type": "module" in package.json, or use a .mts page file)
+npx linkerframe build page.ts
+npx linkerframe render --to react --locale zh-CN page.ts --out ./out
+npx linkerframe render --to web   --locale zh-CN page.ts --out ./out/preview.html
+```
+
+`--out` accepts a file or a directory (the CLI writes `preview.html` / `App.ts`). To verify the packed packages without a registry, build the tarballs in this repository and install them into an empty project:
+
+```bash
+npm pack -w linkerframe -w @linkerframe/core -w @linkerframe/renderer-shared \
+  -w @linkerframe/renderer-web -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
+  --pack-destination ./packs
+
+mkdir -p /tmp/consumer && cd /tmp/consumer
+npm init -y && npm pkg set type=module
+npm install /path/to/LinkerFrame/packs/*.tgz
+npx linkerframe build page.ts
+```
+
+### Development commands (Node 24+)
+
+```bash
+npm ci              # install the pinned toolchain (TypeScript, Biome, Changesets)
+npm run typecheck   # tsc --noEmit
+npm run lint        # biome check
+npm test            # node --test (42 tests)
+npm run build       # every package → dist/*.js + dist/*.d.ts
+npm run format      # biome format --write
+node demo/run.ts    # run sources directly, no build step
+```
+
+### Release flow (Changesets)
+
+```bash
+npx changeset             # record a release note and choose semver bumps
+npm run version-packages  # apply version bumps + changelogs
+npm run build && npm test
+npm run release           # changeset publish (requires npm login or NPM_TOKEN)
+```
+
+The repository never publishes automatically; `npm run release` is the only publishing step and requires registry credentials.
+
+---
+
 ## ✦ Quick start
 
 ```bash
@@ -258,20 +311,30 @@ LinkerFrame sits at the **intersection** of three mature categories, doing what 
 
 ```text
 LinkerFrame/
+├── package.json              # private root: workspaces + shared scripts
+├── tsconfig.base.json        # shared compiler options (.ts imports → .js)
+├── tsconfig.json             # typecheck program (packages + demo + tests)
+├── biome.json                # lint + format
+├── .changeset/               # versioning / release config (Changesets)
+├── .github/workflows/ci.yml  # test (Node 24) + pack-install (Node 22)
+├── scripts/build.mjs         # per-package build (staged cross-package imports)
 ├── packages/
-│   ├── core/                 # IR types · Compiler · Token Engine
+│   ├── core/                 # @linkerframe/core — IR · Compiler · Token Engine
+│   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
+│   │   ├── tsconfig.json
 │   │   └── src/{spec,compile,tokens,index}.ts
-│   ├── renderer-shared/      # Shared traversal + render-time i18n resolution
-│   ├── renderer-web/         # Web renderer: render tree → HTML string
-│   ├── renderer-react/       # React renderer: function components + string SSR
-│   ├── renderer-vue/         # Vue renderer: h() render functions + string SSR
-│   └── cli/                  # CLI logic: build / render / argument parsing
-├── bin/linkerframe.mjs       # Command-line entry (runs directly with node)
+│   ├── renderer-shared/      # @linkerframe/renderer-shared
+│   ├── renderer-web/         # @linkerframe/renderer-web
+│   ├── renderer-react/       # @linkerframe/renderer-react
+│   ├── renderer-vue/         # @linkerframe/renderer-vue
+│   └── cli/                  # linkerframe — build / render, bin → dist/bin.js
+├── bin/linkerframe.mjs       # dev-time forwarder (runs directly with node)
 ├── demo/
 │   ├── backend/pages/        # Example backend page logic (logic only, no UI)
 │   ├── run.ts                # One command: compile → IR → en/zh-CN previews + parity
 │   └── web/                  # Artifacts: IR, preview.html, react|vue App.ts
 ├── tests/                    # node:test: core / i18n / renderer parity / CLI
+├── types/node-runtime.d.ts   # minimal Node typings (no @types/node dependency)
 ├── assets/                   # README illustrations (SVG)
 ├── docs/
 │   ├── ARCHITECTURE.md       # English architecture and design decisions
@@ -292,6 +355,8 @@ LinkerFrame/
 - [x] CLI (`linkerframe build` / `linkerframe render --to web|react|vue`)
 - [x] Built-in tests (`node --test`: stable ids / tokens / renderer parity / CLI)
 - [x] Framework-level i18n (`{ t: 'key' }` refs, render-time locale resolution, `--locale`)
+- [x] Installable npm packages (workspaces, `dist/*.js` + `dist/*.d.ts`) and CI (`test` + `pack-install`)
+- [x] Changesets release workflow (publishing requires an npm token)
 - [ ] Flutter / SwiftUI renderers — **not implemented**, roadmap item
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates

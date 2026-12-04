@@ -24,9 +24,7 @@ function childrenOf(node: UINode): UINode[] {
 
 function isTextRef(value: unknown): value is TextRef {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { t?: unknown }).t === 'string'
+    typeof value === 'object' && value !== null && typeof (value as { t?: unknown }).t === 'string'
   );
 }
 
@@ -52,7 +50,7 @@ function assertTextRef(
     );
   }
   const table = i18n.locales[i18n.defaultLocale];
-  if (!table || !Object.prototype.hasOwnProperty.call(table, key)) {
+  if (!table || !Object.hasOwn(table, key)) {
     throw new Error(
       `compile(): ${path} 引用了不存在的 i18n key "${key}"（defaultLocale "${i18n.defaultLocale}" 中没有该 key）`,
     );
@@ -63,11 +61,7 @@ function assertTextRef(
 function assertI18nConfig(i18n: I18nConfig | undefined): void {
   if (!i18n) return;
   const available = i18n.locales ? Object.keys(i18n.locales) : [];
-  if (
-    !i18n.defaultLocale ||
-    !i18n.locales ||
-    !Object.prototype.hasOwnProperty.call(i18n.locales, i18n.defaultLocale)
-  ) {
+  if (!i18n.defaultLocale || !i18n.locales || !Object.hasOwn(i18n.locales, i18n.defaultLocale)) {
     throw new Error(
       `compile(): i18n.defaultLocale "${i18n.defaultLocale}" 不在 locales 中（可用：${
         available.length ? available.join(' | ') : '（空）'
@@ -91,9 +85,9 @@ function walkTextFields(node: UINode, path: string, i18n: I18nConfig | undefined
       assertTextRef(node.text, `${here}.text`, i18n);
       break;
     case 'statGrid':
-      node.items.forEach((item, i) =>
-        assertTextRef(item.label, `${here}.items[${i}].label`, i18n),
-      );
+      node.items.forEach((item, i) => {
+        assertTextRef(item.label, `${here}.items[${i}].label`, i18n);
+      });
       break;
     case 'list':
       node.items.forEach((item, i) => {
@@ -120,7 +114,9 @@ function walkTextFields(node: UINode, path: string, i18n: I18nConfig | undefined
     }
   }
   if ('children' in node) {
-    node.children.forEach((child, i) => walkTextFields(child, `${path}.children[${i}]`, i18n));
+    node.children.forEach((child, i) => {
+      walkTextFields(child, `${path}.children[${i}]`, i18n);
+    });
   }
 }
 

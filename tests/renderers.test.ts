@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compile, getTheme } from '../packages/core/src/index.ts';
 import type { CompiledPage, PageDefinition, UINode } from '../packages/core/src/index.ts';
-import { createNodeView as createReactNodeView, renderToStaticMarkup } from '../packages/renderer-react/src/index.ts';
+import {
+  createNodeView as createReactNodeView,
+  renderToStaticMarkup,
+} from '../packages/renderer-react/src/index.ts';
 import { collectIds, buildPage, countElements } from '../packages/renderer-shared/src/index.ts';
-import { createNodeView as createVueNodeView, renderToString } from '../packages/renderer-vue/src/index.ts';
+import {
+  createNodeView as createVueNodeView,
+  renderToString,
+} from '../packages/renderer-vue/src/index.ts';
 import { renderPage } from '../packages/renderer-web/src/index.ts';
 
 function page(theme = 'brand'): CompiledPage {
@@ -17,16 +23,30 @@ function page(theme = 'brand'): CompiledPage {
       title: '运营总览',
       children: [
         { kind: 'header', title: '运营总览', subtitle: '实时', avatar: true },
-        { kind: 'card', title: '指标', children: [{ kind: 'statGrid', columns: 2, items: [
-          { label: '收入', value: '¥1', delta: '1%', trend: 'up' },
-          { label: '用户', value: '9', delta: '-1%', trend: 'down' },
-        ] }] },
+        {
+          kind: 'card',
+          title: '指标',
+          children: [
+            {
+              kind: 'statGrid',
+              columns: 2,
+              items: [
+                { label: '收入', value: '¥1', delta: '1%', trend: 'up' },
+                { label: '用户', value: '9', delta: '-1%', trend: 'down' },
+              ],
+            },
+          ],
+        },
         { kind: 'list', items: [{ title: '渠道', meta: '+2%', tone: 'success' }] },
-        { kind: 'row', align: 'between', children: [
-          { kind: 'button', label: '导出', action: 'export' },
-          { kind: 'divider' },
-          { kind: 'spacer', size: 3 },
-        ] },
+        {
+          kind: 'row',
+          align: 'between',
+          children: [
+            { kind: 'button', label: '导出', action: 'export' },
+            { kind: 'divider' },
+            { kind: 'spacer', size: 3 },
+          ],
+        },
         { kind: 'text', text: '后端生成', variant: 'caption' },
       ],
     },
@@ -101,7 +121,11 @@ test('文本被转义，杜绝注入', () => {
     },
   };
   const compiled = compile(malicious);
-  for (const html of [renderPage(compiled), renderToStaticMarkup(compiled), renderToString(compiled)]) {
+  for (const html of [
+    renderPage(compiled),
+    renderToStaticMarkup(compiled),
+    renderToString(compiled),
+  ]) {
     assert.ok(!html.includes('<script>'));
     assert.ok(!html.includes('<img src=x'));
     assert.ok(html.includes('&lt;script&gt;'));

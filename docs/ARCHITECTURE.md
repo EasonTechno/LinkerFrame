@@ -64,6 +64,40 @@ Three invariants hold the architecture together:
 
 ---
 
+### 2.1 Package structure and build
+
+The repository is an npm workspaces monorepo (`packages/*`). Every package is independently installable, publishes prebuilt ESM plus declarations, and keeps the source tree directly runnable on Node 24.
+
+| Package | Responsibility | Depends on |
+|:--|:--|:--|
+| `@linkerframe/core` | IR types, compiler, token engine | — |
+| `@linkerframe/renderer-shared` | IR → render-tree traversal, render-time i18n | core |
+| `@linkerframe/renderer-web` | render tree → HTML string | core, renderer-shared |
+| `@linkerframe/renderer-react` | render tree → React elements + string SSR | core, renderer-shared |
+| `@linkerframe/renderer-vue` | render tree → Vue VNodes + string SSR | core, renderer-shared |
+| `linkerframe` (CLI) | `build` / `render`, argument parsing | core, renderer-web, renderer-react, renderer-vue |
+
+```text
+core ─┬─► renderer-shared ─┬─► renderer-web ───┐
+      │                    ├─► renderer-react ─┤
+      │                    └─► renderer-vue ───┤
+      ├─► renderer-web ────────────────────────┤
+      ├─► renderer-react ──────────────────────┤
+      └─► renderer-vue ────────────────────────┤
+                                               └─► cli (linkerframe) ─► core
+```
+
+Each package has its own `package.json` (`type: module`, `exports` with `types` + `import`, `files: ["dist"]`) and `tsconfig.json`. `npm run build` compiles every package to `dist/*.js` + `dist/*.d.ts`.
+
+Two constraints shape the build:
+
+- **Source stays directly executable.** Packages import each other through repo-relative `.ts` paths, so `node demo/run.ts` and `node --test` run the sources on Node 24 with no build step.
+- **Published output must be self-contained.** A tarball ships only `dist/`, where cross-package imports must be npm package names. The build compiles a staged copy of each package in dependency order, rewriting cross-package imports to `@linkerframe/*`; TypeScript's `rewriteRelativeImportExtensions` turns intra-package `.ts` specifiers into `.js`, and a post-build pass fixes declaration files (which keep `.ts` specifiers) and verifies that no source path survives.
+
+Engines are split by entry point: the repository (source path) requires Node `>=24`, while the published packages declare Node `>=20` because `dist/*.js` is plain ESM. CI runs typecheck/lint/test/build on Node 24 and repacks every package, installs the tarballs into an empty Node 22 project, and runs the CLI from `dist` (the `test` and `pack-install` jobs in `.github/workflows/ci.yml`). Releases use Changesets: `npx changeset` records a release note, `npm run version-packages` bumps versions, and `npm run release` publishes with an npm token.
+
+---
+
 ## 3. Page Spec (IR): the vocabulary of a page
 
 The IR is a declarative UI tree defined in [`packages/core/src/spec.ts`](../packages/core/src/spec.ts). It is the complete vocabulary of a "page"; anything beyond this vocabulary is outside the current version's capability boundary.
@@ -334,6 +368,8 @@ The `linkerframe` CLI reuses the same pipeline: `build` emits IR JSON; `render -
 - [x] React / Vue renderer adapters
 - [x] CLI (`linkerframe build` / `render --to <target>` / `--locale`)
 - [x] Framework-level i18n (render-time locale resolution)
+- [x] Installable npm packages (workspaces, `dist/*.js` + `dist/*.d.ts`) and CI (`test` + `pack-install`)
+- [x] Changesets release workflow (publishing requires an npm token)
 - [ ] Flutter / SwiftUI renderers — **not implemented**
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates

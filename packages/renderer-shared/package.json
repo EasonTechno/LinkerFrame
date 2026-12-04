@@ -1,0 +1,40 @@
+{
+  "name": "@linkerframe/renderer-shared",
+  "version": "0.1.0",
+  "description": "Shared IR to render-tree traversal and render-time i18n resolution for LinkerFrame.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json"
+  },
+  "dependencies": {
+    "@linkerframe/core": "0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EasonTechno/LinkerFrame.git",
+    "directory": "packages/renderer-shared"
+  },
+  "homepage": "https://github.com/EasonTechno/LinkerFrame#readme",
+  "bugs": {
+    "url": "https://github.com/EasonTechno/LinkerFrame/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

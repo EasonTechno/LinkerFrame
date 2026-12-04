@@ -19,11 +19,7 @@ function snapshot(page: CompiledPage): string {
   return JSON.stringify({ irVersion, route, theme, spec, nodeCount, i18n }, null, 2);
 }
 
-export function emitReactSource(
-  page: CompiledPage,
-  paths: EmitPaths,
-  locale?: string,
-): string {
+export function emitReactSource(page: CompiledPage, paths: EmitPaths, locale?: string): string {
   const localeDecl = locale
     ? `\n/** 渲染语言（由 --locale 固化到产物） */\nconst locale = ${JSON.stringify(locale)};\n`
     : '';
@@ -52,11 +48,7 @@ if (import.meta.main) {
 `;
 }
 
-export function emitVueSource(
-  page: CompiledPage,
-  paths: EmitPaths,
-  locale?: string,
-): string {
+export function emitVueSource(page: CompiledPage, paths: EmitPaths, locale?: string): string {
   const localeDecl = locale
     ? `\n/** 渲染语言（由 --locale 固化到产物） */\nconst locale = ${JSON.stringify(locale)};\n`
     : '';

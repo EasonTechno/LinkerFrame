@@ -22,13 +22,7 @@ export interface I18nConfig {
   locales: Record<string, Record<string, string>>;
 }
 
-export type Tone =
-  | 'brand'
-  | 'accent'
-  | 'success'
-  | 'warn'
-  | 'danger'
-  | 'neutral';
+export type Tone = 'brand' | 'accent' | 'success' | 'warn' | 'danger' | 'neutral';
 
 export type TextVariant = 'display' | 'heading' | 'body' | 'caption';
 export type ButtonIntent = 'primary' | 'secondary' | 'ghost';
@@ -59,7 +53,12 @@ interface NodeBase {
 /** IR 节点联合类型 —— 这就是"页面"的全部词汇表 */
 export type UINode =
   | (NodeBase & { kind: 'screen'; title: LocalizedText; children: UINode[] })
-  | (NodeBase & { kind: 'header'; title: LocalizedText; subtitle?: LocalizedText; avatar?: boolean })
+  | (NodeBase & {
+      kind: 'header';
+      title: LocalizedText;
+      subtitle?: LocalizedText;
+      avatar?: boolean;
+    })
   | (NodeBase & { kind: 'text'; text: LocalizedText; variant?: TextVariant })
   | (NodeBase & { kind: 'statGrid'; columns?: number; items: StatItem[] })
   | (NodeBase & { kind: 'list'; items: ListItem[] })

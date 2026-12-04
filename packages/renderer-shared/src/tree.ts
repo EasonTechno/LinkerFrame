@@ -138,11 +138,7 @@ function withId(node: UINode, attrs: Record<string, string> = {}): Record<string
 }
 
 /** 把单个 IR 节点转成渲染树元素 */
-export function buildElement(
-  node: UINode,
-  t: ThemeTokens,
-  ctx: BuildContext = {},
-): RElement {
+export function buildElement(node: UINode, t: ThemeTokens, ctx: BuildContext = {}): RElement {
   switch (node.kind) {
     case 'screen': {
       return element(

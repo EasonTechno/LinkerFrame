@@ -50,12 +50,11 @@ export function resolveText(
 
   const i18n = page.i18n;
   const requested = locale ?? i18n.defaultLocale;
-  const chain =
-    requested === i18n.defaultLocale ? [requested] : [requested, i18n.defaultLocale];
+  const chain = requested === i18n.defaultLocale ? [requested] : [requested, i18n.defaultLocale];
 
   for (const loc of chain) {
     const messages = i18n.locales[loc];
-    if (messages && Object.prototype.hasOwnProperty.call(messages, key)) {
+    if (messages && Object.hasOwn(messages, key)) {
       return messages[key];
     }
   }

@@ -21,12 +21,12 @@ function bilingual(): PageDefinition {
       defaultLocale: 'en',
       locales: {
         en: {
-          'greeting': 'Hello',
+          greeting: 'Hello',
           'nav.home': 'Home',
           'only.en': 'English only',
         },
         'zh-CN': {
-          'greeting': '你好',
+          greeting: '你好',
           'nav.home': '首页',
         },
       },
@@ -65,7 +65,7 @@ test('编译产物带 irVersion=1，且 IR 保留 key + messages（不烧死语�
   assert.equal(page.irVersion, 1);
   assert.equal(page.i18n?.defaultLocale, 'en');
   assert.deepEqual(page.i18n?.locales.en, {
-    'greeting': 'Hello',
+    greeting: 'Hello',
     'nav.home': 'Home',
     'only.en': 'English only',
   });

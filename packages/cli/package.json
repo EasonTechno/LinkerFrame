@@ -1,0 +1,45 @@
+{
+  "name": "linkerframe",
+  "version": "0.1.0",
+  "description": "LinkerFrame CLI: compile backend page logic to IR and render web, React or Vue.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "linkerframe": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json"
+  },
+  "dependencies": {
+    "@linkerframe/core": "0.1.0",
+    "@linkerframe/renderer-react": "0.1.0",
+    "@linkerframe/renderer-vue": "0.1.0",
+    "@linkerframe/renderer-web": "0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EasonTechno/LinkerFrame.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/EasonTechno/LinkerFrame#readme",
+  "bugs": {
+    "url": "https://github.com/EasonTechno/LinkerFrame/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

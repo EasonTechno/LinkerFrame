@@ -64,6 +64,40 @@ LinkerFrame 的解法，是在后端与前端之间插入一层**语言无关、
 
 ---
 
+### 2.1 包结构与构建
+
+仓库是 npm workspaces monorepo（`packages/*`）。每个包都可独立安装，发布预构建 ESM 与类型声明，同时保持源码可直接在 Node 24 上运行。
+
+| 包 | 职责 | 依赖 |
+|:--|:--|:--|
+| `@linkerframe/core` | IR 类型、编译器、令牌引擎 | — |
+| `@linkerframe/renderer-shared` | IR → 渲染树遍历、渲染期 i18n | core |
+| `@linkerframe/renderer-web` | 渲染树 → HTML 字符串 | core、renderer-shared |
+| `@linkerframe/renderer-react` | 渲染树 → React 元素 + 字符串 SSR | core、renderer-shared |
+| `@linkerframe/renderer-vue` | 渲染树 → Vue VNode + 字符串 SSR | core、renderer-shared |
+| `linkerframe`（CLI） | `build` / `render`、参数解析 | core、renderer-web、renderer-react、renderer-vue |
+
+```text
+core ─┬─► renderer-shared ─┬─► renderer-web ───┐
+      │                    ├─► renderer-react ─┤
+      │                    └─► renderer-vue ───┤
+      ├─► renderer-web ────────────────────────┤
+      ├─► renderer-react ──────────────────────┤
+      └─► renderer-vue ────────────────────────┤
+                                               └─► cli (linkerframe) ─► core
+```
+
+每个包都有自己的 `package.json`（`type: module`、`exports` 含 `types` + `import`、`files: ["dist"]`）与 `tsconfig.json`。`npm run build` 把每个包编译到 `dist/*.js` + `dist/*.d.ts`。
+
+构建受两条约束：
+
+- **源码保持可直接执行。** 包之间通过仓库相对的 `.ts` 路径互相导入，因此 `node demo/run.ts` 与 `node --test` 在 Node 24 上无需构建即可直接跑源码。
+- **发布产物必须自包含。** tarball 只带 `dist/`，其中的跨包导入必须是 npm 包名。构建按依赖顺序为每个包准备一份 staging 副本，把跨包导入改写为 `@linkerframe/*`；TypeScript 的 `rewriteRelativeImportExtensions` 把包内 `.ts` 说明符改成 `.js`，构建后处理再修正声明文件（声明文件会保留 `.ts`）并校验没有源码路径残留。
+
+engines 按入口区分：仓库（源码路径）要求 Node `>=24`；发布包声明 Node `>=20`，因为 `dist/*.js` 是普通 ESM。CI 在 Node 24 上跑 typecheck/lint/test/build，并重新打包全部包、安装进空的 Node 22 项目、从 `dist` 运行 CLI（`.github/workflows/ci.yml` 的 `test` 与 `pack-install` job）。发布使用 Changesets：`npx changeset` 记录变更、`npm run version-packages` 升版本、`npm run release` 在提供 npm token 后发布。
+
+---
+
 ## 3. Page Spec (IR)：页面的词汇表
 
 IR 是一棵声明式 UI 树，定义在 [`packages/core/src/spec.ts`](../../packages/core/src/spec.ts)。它是「页面」的全部词汇 —— 超出这套词汇的表达，就是当前版本的能力边界。
@@ -334,6 +368,8 @@ compile(page)                     ← 规范化 + 确定性稳定 id + 令牌 + 
 - [x] React / Vue 渲染器适配层
 - [x] CLI（`linkerframe build` / `render --to <target>` / `--locale`）
 - [x] 框架级 i18n（渲染期 locale 解析）
+- [x] 可安装 npm 包（workspaces、`dist/*.js` + `dist/*.d.ts`）与 CI（`test` + `pack-install`）
+- [x] Changesets 发布流程（发布需要 npm token）
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

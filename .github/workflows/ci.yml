@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typecheck, lint, test, build (Node 24)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  pack-install:
+    name: Pack and install on Node 22
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack every workspace package
+        run: |
+          mkdir -p /tmp/lf-packs
+          npm pack \
+            -w @linkerframe/core \
+            -w @linkerframe/renderer-shared \
+            -w @linkerframe/renderer-web \
+            -w @linkerframe/renderer-react \
+            -w @linkerframe/renderer-vue \
+            -w linkerframe \
+            --pack-destination /tmp/lf-packs
+      - name: Install tarballs into an empty consumer
+        run: |
+          rm -rf /tmp/lf-consumer /tmp/lf-out
+          mkdir -p /tmp/lf-consumer /tmp/lf-out
+          cd /tmp/lf-consumer
+          npm init -y
+          npm pkg set type=module
+          npm install /tmp/lf-packs/*.tgz
+          cat > page.ts <<'PAGE'
+          export function page() {
+            return {
+              route: 'consumer',
+              theme: 'brand',
+              i18n: {
+                defaultLocale: 'en',
+                locales: {
+                  en: { title: 'Consumer Demo' },
+                  'zh-CN': { title: '消费端示例' },
+                },
+              },
+              root: {
+                kind: 'screen',
+                title: { t: 'title' },
+                children: [
+                  { kind: 'header', title: { t: 'title' }, subtitle: 'installed from tarballs' },
+                  { kind: 'text', text: 'rendered by prebuilt dist' },
+                ],
+              },
+            };
+          }
+          PAGE
+          npx linkerframe build page.ts --out /tmp/lf-out/page.ir.json
+          npx linkerframe render --to react --locale zh-CN page.ts --out /tmp/lf-out/App.ts
+          npx linkerframe render --to web --locale zh-CN page.ts --out /tmp/lf-out/preview.html
+      - name: Assert installed dist artifacts
+        run: |
+          grep -q '消费端示例' /tmp/lf-out/App.ts
+          grep -q '消费端示例' /tmp/lf-out/preview.html
+          grep -q 'data-lf-id' /tmp/lf-out/preview.html
+          grep -q '"nodeCount": 3' /tmp/lf-out/page.ir.json
+      - name: Run generated SSR on Node 22
+        working-directory: /tmp/lf-consumer
+        run: |
+          cp /tmp/lf-out/App.ts ./App.ts
+          node ./App.ts

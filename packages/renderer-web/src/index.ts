@@ -5,11 +5,7 @@
 // 本文件只负责把渲染树序列化成 HTML 字符串。
 
 import type { CompiledPage, ThemeTokens, UINode } from '../../core/src/index.ts';
-import type {
-  RElement,
-  RenderOptions,
-  StyleMap,
-} from '../../renderer-shared/src/index.ts';
+import type { RElement, RenderOptions, StyleMap } from '../../renderer-shared/src/index.ts';
 import {
   buildElement,
   buildPage,

@@ -29,9 +29,7 @@ export function defaultH(
 
 /** 渲染树元素 → Vue VNode（style 保持 kebab-case，Vue 原生支持） */
 export function treeToVNode(el: RElement, h: HyperScript = defaultH): unknown {
-  const children = el.children.map((c: RChild) =>
-    typeof c === 'string' ? c : treeToVNode(c, h),
-  );
+  const children = el.children.map((c: RChild) => (typeof c === 'string' ? c : treeToVNode(c, h)));
   return h(el.tag, { ...el.attrs, style: el.style }, children);
 }
 
@@ -48,15 +46,9 @@ export function renderPage(
  * 创建 NodeView 组件：Vue 函数式组件，接收 `{ page: CompiledPage }`。
  * 真实 Vue 中这样用：const NodeView = createNodeView(h);
  */
-export function createNodeView(
-  h: HyperScript = defaultH,
-  options: RenderOptions = {},
-) {
+export function createNodeView(h: HyperScript = defaultH, options: RenderOptions = {}) {
   return function NodeView(props: { page: CompiledPage; locale?: string }): unknown {
-    return treeToVNode(
-      buildPage(props.page, { locale: props.locale ?? options.locale }),
-      h,
-    );
+    return treeToVNode(buildPage(props.page, { locale: props.locale ?? options.locale }), h);
   };
 }
 
@@ -100,9 +92,6 @@ function serializeVNode(node: unknown): string {
  * 最小 SSR 序列化：Vue VNode → HTML。
  * 真实项目请用 @vue/server-renderer；这里是为了零依赖、可在 Node 测试中断言结构。
  */
-export function renderToString(
-  page: CompiledPage,
-  options: RenderOptions = {},
-): string {
+export function renderToString(page: CompiledPage, options: RenderOptions = {}): string {
   return serializeVNode(renderPage(page, defaultH, options));
 }

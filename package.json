@@ -1,19 +1,31 @@
 {
-  "name": "linkerframe",
+  "name": "linkerframe-monorepo",
   "version": "0.1.0",
+  "private": true,
   "description": "Write backend page logic once and compile it to React / Vue UIs — design tokens never drift.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=24"
   },
-  "bin": {
-    "linkerframe": "./bin/linkerframe.mjs"
-  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "demo": "node demo/run.ts",
-    "build": "node demo/run.ts",
-    "test": "node --test"
+    "build": "node scripts/build.mjs && node scripts/rewrite-dist-imports.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "node --test",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "typescript": "^5.9.3"
   },
   "keywords": [
     "server-driven-ui",

@@ -5,7 +5,7 @@
 //   linkerframe render --to web|react|vue <page-file> [--out <file|dir>]
 //   linkerframe --help | --version
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { CompiledPage } from '../../core/src/index.ts';
@@ -99,6 +99,17 @@ function importPath(fromDir: string, target: string): string {
 
 function emitPaths(outDir: string): { coreImport: string; reactImport: string; vueImport: string } {
   const root = repoRoot();
+
+  // 安装后的 CLI 只有 dist，没有仓库源码；生成的组件应引用 npm 包名。
+  // 仓库内仍保留相对路径，让 demo / tests 生成的 App.ts 可直接 `node` 运行。
+  if (!existsSync(join(root, 'packages/core/src/index.ts'))) {
+    return {
+      coreImport: '@linkerframe/core',
+      reactImport: '@linkerframe/renderer-react',
+      vueImport: '@linkerframe/renderer-vue',
+    };
+  }
+
   return {
     coreImport: importPath(outDir, join(root, 'packages/core/src/index.ts')),
     reactImport: importPath(outDir, join(root, 'packages/renderer-react/src/index.ts')),
@@ -204,9 +215,7 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     if (typeof localeFlag === 'string') {
       const available = page.i18n ? Object.keys(page.i18n.locales) : ['en'];
       if (!available.includes(localeFlag)) {
-        io.stderr(
-          `❌ 未知 locale "${localeFlag}"；可用 locale：${available.join(' | ')}\n`,
-        );
+        io.stderr(`❌ 未知 locale "${localeFlag}"；可用 locale：${available.join(' | ')}\n`);
         return 2;
       }
       locale = localeFlag;
@@ -224,7 +233,11 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     }
 
     // render
-    const outDir = outFlag ? (extname(outFlag) ? dirname(resolve(outFlag)) : resolve(outFlag)) : io.cwd ?? process.cwd();
+    const outDir = outFlag
+      ? extname(outFlag)
+        ? dirname(resolve(outFlag))
+        : resolve(outFlag)
+      : (io.cwd ?? process.cwd());
     const artifact = renderTarget(page, target as Target, outDir, locale);
     if (outFlag) {
       const file = writeOut(outFlag, artifact.name, artifact.content);

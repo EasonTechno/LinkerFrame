@@ -101,8 +101,7 @@ function renderLocale(locale: string): LocaleResult {
 
 const results = locales.map(renderLocale);
 const crossLocale =
-  results.length >= 2 &&
-  results.every((r) => r.idsWeb.length === results[0].idsWeb.length);
+  results.length >= 2 && results.every((r) => r.idsWeb.length === results[0].idsWeb.length);
 
 console.log('\n  ╭──────────────────────────────────────────────╮');
 console.log('  │  LinkerFrame · build                          │');

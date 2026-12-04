@@ -28,7 +28,7 @@ export interface ThemeTokens {
 
 const baseFont = {
   display: "Inter, 'SF Pro Display', system-ui, sans-serif",
-  body: "Inter, system-ui, -apple-system, sans-serif",
+  body: 'Inter, system-ui, -apple-system, sans-serif',
   mono: "'JetBrains Mono', ui-monospace, Menlo, monospace",
 };
 
