@@ -17,15 +17,18 @@ function childrenOf(node: UINode): UINode[] {
   return 'children' in node && Array.isArray(node.children) ? node.children : [];
 }
 
-let seq = 0;
-
-function normalize(node: UINode, prefix: string): UINode {
-  const id = node.id ?? `${prefix}.${node.kind}.${++seq}`;
+/**
+ * 稳定 id：由「父节点路径 + kind + 同级序号」决定，绝不复用进程级自增计数器。
+ * 因此同一进程内多次编译、以及跨进程重新编译，同输入的 id 都完全一致。
+ * 例：dashboard.screen.1.card.2.statGrid.1
+ */
+function normalize(node: UINode, prefix: string, index: number): UINode {
+  const id = node.id ?? `${prefix}.${node.kind}.${index + 1}`;
   const base = { ...node, id } as UINode;
 
   if ('children' in base) {
     const kids = childrenOf(node);
-    (base as { children: UINode[] }).children = kids.map((c) => normalize(c, id));
+    (base as { children: UINode[] }).children = kids.map((c, i) => normalize(c, id, i));
   }
   return base;
 }
@@ -42,7 +45,7 @@ export function compile(page: PageDefinition): CompiledPage {
     throw new Error(`compile(): 根节点必须是 "screen"，收到 "${page.root.kind}"`);
   }
   const theme = getTheme(page.theme);
-  const spec = normalize(page.root, page.route || 'page');
+  const spec = normalize(page.root, page.route || 'page', 0);
   return {
     route: page.route,
     theme,
