@@ -9,7 +9,12 @@
 // - 附带 renderToStaticMarkup()：纯字符串 SSR，不依赖 DOM，方便在 Node 里测试。
 
 import type { CompiledPage } from '../../core/src/index.ts';
-import type { RChild, RElement, StyleMap } from '../../renderer-shared/src/index.ts';
+import type {
+  RChild,
+  RElement,
+  RenderOptions,
+  StyleMap,
+} from '../../renderer-shared/src/index.ts';
 import { buildPage, escapeHtml, styleToCssText } from '../../renderer-shared/src/index.ts';
 
 /** 与 React.createElement 同签名的最小子集 */
@@ -58,18 +63,28 @@ export function treeToElement(el: RElement, h: CreateElement = defaultCreateElem
  * 创建 NodeView 组件：一个纯函数组件，接收 `{ page: CompiledPage }`。
  * 真实 React 中这样用：const NodeView = createNodeView(React.createElement);
  */
-export function createNodeView(h: CreateElement = defaultCreateElement) {
-  return function NodeView(props: { page: CompiledPage }): unknown {
-    return treeToElement(buildPage(props.page), h);
+export function createNodeView(
+  h: CreateElement = defaultCreateElement,
+  options: RenderOptions = {},
+) {
+  return function NodeView(props: { page: CompiledPage; locale?: string }): unknown {
+    return treeToElement(
+      buildPage(props.page, { locale: props.locale ?? options.locale }),
+      h,
+    );
   };
 }
 
 /** 默认 NodeView（不依赖真实 React，可用于 SSR / 测试） */
 export const NodeView = createNodeView();
 
-/** 整页 → React 元素树 */
-export function renderPage(page: CompiledPage, h: CreateElement = defaultCreateElement): unknown {
-  return treeToElement(buildPage(page), h);
+/** 整页 → React 元素树（options.locale 决定文案语言） */
+export function renderPage(
+  page: CompiledPage,
+  h: CreateElement = defaultCreateElement,
+  options: RenderOptions = {},
+): unknown {
+  return treeToElement(buildPage(page, options), h);
 }
 
 /** React 的 camelCase style → 内联 CSS 文本 */
@@ -115,8 +130,11 @@ function serializeVNode(node: unknown): string {
  * 纯字符串 SSR：React 组件树 → HTML。
  * 不依赖 react-dom / DOM 环境，可在 Node 测试里直接断言。
  */
-export function renderToStaticMarkup(page: CompiledPage): string {
-  return serializeVNode(renderPage(page));
+export function renderToStaticMarkup(
+  page: CompiledPage,
+  options: RenderOptions = {},
+): string {
+  return serializeVNode(renderPage(page, defaultCreateElement, options));
 }
 
 /** 常见别名 */

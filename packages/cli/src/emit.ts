@@ -15,11 +15,20 @@ export interface EmitPaths {
 }
 
 function snapshot(page: CompiledPage): string {
-  const { route, theme, spec, nodeCount } = page;
-  return JSON.stringify({ route, theme, spec, nodeCount }, null, 2);
+  const { irVersion, route, theme, spec, nodeCount, i18n } = page;
+  return JSON.stringify({ irVersion, route, theme, spec, nodeCount, i18n }, null, 2);
 }
 
-export function emitReactSource(page: CompiledPage, paths: EmitPaths): string {
+export function emitReactSource(
+  page: CompiledPage,
+  paths: EmitPaths,
+  locale?: string,
+): string {
+  const localeDecl = locale
+    ? `\n/** 渲染语言（由 --locale 固化到产物） */\nconst locale = ${JSON.stringify(locale)};\n`
+    : '';
+  const localeArg = locale ? ', { locale }' : '';
+  const localeProp = locale ? ', locale' : '';
   return `// 由 linkerframe render --to react 生成，请勿手改。
 // 运行：node <本文件>   打印 SSR HTML。
 // 真实 React 项目：把 NodeView 挂到根节点，或 \`createNodeView(React.createElement)\`。
@@ -27,23 +36,32 @@ import type { CompiledPage } from '${paths.coreImport}';
 import { createNodeView, renderToStaticMarkup } from '${paths.reactImport}';
 
 const snapshot = ${snapshot(page)} as Omit<CompiledPage, 'createdAt'>;
-
+${localeDecl}
 export const page: CompiledPage = { ...snapshot, createdAt: new Date().toISOString() };
 
 /** 真实 React 项目里传入 React.createElement 即可得到可挂载的组件 */
 const NodeView = createNodeView();
 
 export function App() {
-  return NodeView({ page });
+  return NodeView({ page${localeProp} });
 }
 
 if (import.meta.main) {
-  console.log(renderToStaticMarkup(page));
+  console.log(renderToStaticMarkup(page${localeArg}));
 }
 `;
 }
 
-export function emitVueSource(page: CompiledPage, paths: EmitPaths): string {
+export function emitVueSource(
+  page: CompiledPage,
+  paths: EmitPaths,
+  locale?: string,
+): string {
+  const localeDecl = locale
+    ? `\n/** 渲染语言（由 --locale 固化到产物） */\nconst locale = ${JSON.stringify(locale)};\n`
+    : '';
+  const localeArg = locale ? ', { locale }' : '';
+  const localeProp = locale ? ', locale' : '';
   return `// 由 linkerframe render --to vue 生成，请勿手改。
 // 运行：node <本文件>   打印 SSR HTML。
 // 真实 Vue 项目：\`createNodeView(h)\`（h 来自 vue），作为函数式组件渲染。
@@ -51,18 +69,18 @@ import type { CompiledPage } from '${paths.coreImport}';
 import { createNodeView, renderToString } from '${paths.vueImport}';
 
 const snapshot = ${snapshot(page)} as Omit<CompiledPage, 'createdAt'>;
-
+${localeDecl}
 export const page: CompiledPage = { ...snapshot, createdAt: new Date().toISOString() };
 
 /** 真实 Vue 项目里传入 Vue 的 h 即可得到可挂载的组件 */
 const NodeView = createNodeView();
 
 export function App() {
-  return NodeView({ page });
+  return NodeView({ page${localeProp} });
 }
 
 if (import.meta.main) {
-  console.log(renderToString(page));
+  console.log(renderToString(page${localeArg}));
 }
 `;
 }

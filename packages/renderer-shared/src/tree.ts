@@ -10,11 +10,14 @@
 import type {
   ButtonIntent,
   CompiledPage,
+  LocalizedText,
   TextVariant,
   ThemeTokens,
   UINode,
 } from '../../core/src/index.ts';
 import { sp, toneColor } from '../../core/src/index.ts';
+import type { RenderOptions } from './i18n.ts';
+import { resolveText } from './i18n.ts';
 
 export type StyleMap = Record<string, string>;
 export type RChild = RElement | string;
@@ -25,6 +28,24 @@ export interface RElement {
   attrs: Record<string, string>;
   style: StyleMap;
   children: RChild[];
+}
+
+/** buildElement 的 i18n 上下文：只有拿到 CompiledPage 才能解析 { t: key } */
+interface BuildContext {
+  page?: CompiledPage;
+  locale?: string;
+}
+
+/** 解析文本字段：普通字符串原样返回，{ t: key } 在渲染时按 locale 解析 */
+function localized(value: LocalizedText | undefined, ctx: BuildContext): string {
+  if (value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (!ctx.page) {
+    throw new Error(
+      `buildElement(): 文本引用 "${value.t}" 需要同时传入 CompiledPage 才能解析 locale`,
+    );
+  }
+  return resolveText(value, ctx.page, ctx.locale);
 }
 
 function element(
@@ -117,7 +138,11 @@ function withId(node: UINode, attrs: Record<string, string> = {}): Record<string
 }
 
 /** 把单个 IR 节点转成渲染树元素 */
-export function buildElement(node: UINode, t: ThemeTokens): RElement {
+export function buildElement(
+  node: UINode,
+  t: ThemeTokens,
+  ctx: BuildContext = {},
+): RElement {
   switch (node.kind) {
     case 'screen': {
       return element(
@@ -132,16 +157,20 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
           'min-height': '100%',
           'box-sizing': 'border-box',
         },
-        node.children.map((c) => buildElement(c, t)),
+        node.children.map((c) => buildElement(c, t, ctx)),
         withId(node),
       );
     }
     case 'header': {
-      const title = element('div', textStyle(t, 'heading'), [node.title]);
+      const title = element('div', textStyle(t, 'heading'), [localized(node.title, ctx)]);
       const left = element('div', {}, [
         title,
         ...(node.subtitle
-          ? [element('div', { ...textStyle(t, 'caption'), 'margin-top': '4px' }, [node.subtitle])]
+          ? [
+              element('div', { ...textStyle(t, 'caption'), 'margin-top': '4px' }, [
+                localized(node.subtitle, ctx),
+              ]),
+            ]
           : []),
       ]);
       const children: RChild[] = [left];
@@ -169,7 +198,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
       );
     }
     case 'text':
-      return element('div', textStyle(t, node.variant), [node.text], withId(node));
+      return element('div', textStyle(t, node.variant), [localized(node.text, ctx)], withId(node));
     case 'statGrid': {
       const cols = node.columns ?? node.items.length;
       const cards = node.items.map((it) => {
@@ -193,7 +222,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
             'box-shadow': t.shadow.card,
           },
           [
-            element('div', textStyle(t, 'caption'), [it.label]),
+            element('div', textStyle(t, 'caption'), [localized(it.label, ctx)]),
             element(
               'div',
               {
@@ -246,14 +275,14 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
                   'font-weight': '700',
                   color: t.color.text,
                 },
-                [it.title],
+                [localized(it.title, ctx)],
               ),
               ...(it.subtitle
                 ? [
                     element(
                       'div',
                       { 'font-size': '12px', color: t.color.textMuted, 'margin-top': '2px' },
-                      [it.subtitle],
+                      [localized(it.subtitle, ctx)],
                     ),
                   ]
                 : []),
@@ -263,7 +292,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
                   element(
                     'div',
                     { 'font-size': '13px', 'font-weight': '700', color: toneColor(t, it.tone) },
-                    [it.meta],
+                    [localized(it.meta, ctx)],
                   ),
                 ]
               : []),
@@ -279,7 +308,9 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
     }
     case 'card': {
       const head = node.title
-        ? element('div', { ...textStyle(t, 'caption'), 'margin-bottom': sp(t, 3) }, [node.title])
+        ? element('div', { ...textStyle(t, 'caption'), 'margin-bottom': sp(t, 3) }, [
+            localized(node.title, ctx),
+          ])
         : null;
       return element(
         'div',
@@ -293,7 +324,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
           'flex-direction': 'column',
           gap: sp(t, 2),
         },
-        [...(head ? [head] : []), ...node.children.map((c) => buildElement(c, t))],
+        [...(head ? [head] : []), ...node.children.map((c) => buildElement(c, t, ctx))],
         withId(node),
       );
     }
@@ -313,7 +344,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
           gap: sp(t, 3),
           'flex-wrap': 'wrap',
         },
-        node.children.map((c) => buildElement(c, t)),
+        node.children.map((c) => buildElement(c, t, ctx)),
         withId(node),
       );
     }
@@ -321,7 +352,7 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
       return element(
         'button',
         buttonStyle(t, node.intent),
-        [node.label],
+        [localized(node.label, ctx)],
         withId(node, { 'data-lf-action': node.action }),
       );
     case 'divider':
@@ -341,12 +372,17 @@ export function buildElement(node: UINode, t: ThemeTokens): RElement {
   }
 }
 
-/** 整页 → 渲染树根元素（包含 route / theme 元信息） */
-export function buildPage(page: CompiledPage): RElement {
-  return element('div', { 'font-family': page.theme.font.body }, [buildElement(page.spec, page.theme)], {
-    'data-lf-route': page.route,
-    'data-lf-theme': page.theme.name,
-  });
+/** 整页 → 渲染树根元素（包含 route / theme 元信息；options.locale 决定文案语言） */
+export function buildPage(page: CompiledPage, options: RenderOptions = {}): RElement {
+  return element(
+    'div',
+    { 'font-family': page.theme.font.body },
+    [buildElement(page.spec, page.theme, { page, locale: options.locale })],
+    {
+      'data-lf-route': page.route,
+      'data-lf-theme': page.theme.name,
+    },
+  );
 }
 
 /** 深度优先收集渲染树里的 data-lf-id（测试与调试用） */

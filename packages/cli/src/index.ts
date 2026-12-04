@@ -34,15 +34,17 @@ function makeIO(partial: Partial<CliIO> = {}): CliIO {
 const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 UI。设计令牌永不丢失。
 
 用法：
-  linkerframe build <page-file> [--out <file>]        编译页面逻辑，输出规范化 IR（JSON）
-  linkerframe render --to web <page-file> [--out <p>] 渲染为完整 HTML 文档
-  linkerframe render --to react <page-file> [--out <p>] 生成可运行的 React 组件源码（.ts）
-  linkerframe render --to vue <page-file> [--out <p>]   生成可运行的 Vue h() 组件源码（.ts）
-  linkerframe --help                                  显示帮助
-  linkerframe --version                               显示版本
+  linkerframe build <page-file> [--out <file>] [--locale <tag>]        编译页面逻辑，输出规范化 IR（JSON）
+  linkerframe render --to web <page-file> [--out <p>] [--locale <tag>] 渲染为完整 HTML 文档
+  linkerframe render --to react <page-file> [--out <p>] [--locale <tag>] 生成可运行的 React 组件源码（.ts）
+  linkerframe render --to vue <page-file> [--out <p>] [--locale <tag>]   生成可运行的 Vue h() 组件源码（.ts）
+  linkerframe --help                                                  显示帮助
+  linkerframe --version                                               显示版本
 
 说明：
   --out 可给文件名，也可给目录（自动写入 preview.html / App.ts）。
+  --locale 选择渲染语言（如 en / zh-CN）；缺省取页面 i18n.defaultLocale，
+           页面没有 i18n 时使用 en。未知 locale 会报错并列出可用语言。
   省略 --out 时产物打印到标准输出，便于管道组合。
   page-file 需导出 PageDefinition：default / page（对象，或返回对象的零参函数）。
 `;
@@ -105,15 +107,23 @@ function emitPaths(outDir: string): { coreImport: string; reactImport: string; v
 }
 
 /** web/react/vue → { 默认文件名, 内容 } */
-function renderTarget(page: CompiledPage, target: Target, outDir: string): { name: string; content: string } {
+function renderTarget(
+  page: CompiledPage,
+  target: Target,
+  outDir: string,
+  locale?: string,
+): { name: string; content: string } {
   if (target === 'web') {
-    return { name: 'preview.html', content: renderDocument(page, `LinkerFrame · ${page.route}`) };
+    return {
+      name: 'preview.html',
+      content: renderDocument(page, `LinkerFrame · ${page.route}`, { locale }),
+    };
   }
   const paths = emitPaths(outDir);
   if (target === 'react') {
-    return { name: 'App.ts', content: emitReactSource(page, paths) };
+    return { name: 'App.ts', content: emitReactSource(page, paths, locale) };
   }
-  return { name: 'App.ts', content: emitVueSource(page, paths) };
+  return { name: 'App.ts', content: emitVueSource(page, paths, locale) };
 }
 
 function writeOut(out: string, defaultName: string, content: string): string {
@@ -127,11 +137,13 @@ function writeOut(out: string, defaultName: string, content: string): string {
 function toIrJson(page: CompiledPage): string {
   return JSON.stringify(
     {
+      irVersion: page.irVersion,
       route: page.route,
       theme: page.theme,
       spec: page.spec,
       nodeCount: page.nodeCount,
       createdAt: page.createdAt,
+      i18n: page.i18n,
     },
     null,
     2,
@@ -177,9 +189,28 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
 
   const outFlag = typeof flags.out === 'string' ? flags.out : undefined;
 
+  const localeFlag = flags.locale;
+  if (localeFlag !== undefined && (typeof localeFlag !== 'string' || localeFlag.length === 0)) {
+    io.stderr('❌ --locale 需要一个语言标签，例如 --locale zh-CN\n');
+    return 2;
+  }
+
   try {
     const definition = await loadPageDefinition(resolve(io.cwd ?? process.cwd(), pageFile));
     const page = compile(definition);
+
+    // 校验 locale 必须真实存在于页面的 i18n 表中；无 i18n 时只有默认 en。
+    let locale: string | undefined;
+    if (typeof localeFlag === 'string') {
+      const available = page.i18n ? Object.keys(page.i18n.locales) : ['en'];
+      if (!available.includes(localeFlag)) {
+        io.stderr(
+          `❌ 未知 locale "${localeFlag}"；可用 locale：${available.join(' | ')}\n`,
+        );
+        return 2;
+      }
+      locale = localeFlag;
+    }
 
     if (command === 'build') {
       const json = toIrJson(page);
@@ -194,10 +225,14 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
 
     // render
     const outDir = outFlag ? (extname(outFlag) ? dirname(resolve(outFlag)) : resolve(outFlag)) : io.cwd ?? process.cwd();
-    const artifact = renderTarget(page, target as Target, outDir);
+    const artifact = renderTarget(page, target as Target, outDir, locale);
     if (outFlag) {
       const file = writeOut(outFlag, artifact.name, artifact.content);
-      io.stdout(`✅ 已生成 ${target} 产物 ${file}（${page.nodeCount} 个节点）\n`);
+      io.stdout(
+        `✅ 已生成 ${target} 产物 ${file}（${page.nodeCount} 个节点${
+          locale ? `，locale ${locale}` : ''
+        }）\n`,
+      );
     } else {
       io.stdout(artifact.content);
     }

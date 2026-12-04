@@ -5,11 +5,16 @@
 // 本文件只负责把渲染树序列化成 HTML 字符串。
 
 import type { CompiledPage, ThemeTokens, UINode } from '../../core/src/index.ts';
-import type { RElement, StyleMap } from '../../renderer-shared/src/index.ts';
+import type {
+  RElement,
+  RenderOptions,
+  StyleMap,
+} from '../../renderer-shared/src/index.ts';
 import {
   buildElement,
   buildPage,
   escapeHtml as esc,
+  resolveLocale,
   styleToCssText,
 } from '../../renderer-shared/src/index.ts';
 
@@ -38,13 +43,18 @@ export function renderNode(node: UINode, t: ThemeTokens): string {
   return serialize(buildElement(node, t));
 }
 
-/** 渲染整页 */
-export function renderPage(page: CompiledPage): string {
-  return serialize(buildPage(page));
+/** 渲染整页（options.locale 决定文案语言） */
+export function renderPage(page: CompiledPage, options: RenderOptions = {}): string {
+  return serialize(buildPage(page, options));
 }
 
 /** 渲染一个完整可打开的 HTML 文档（用于 demo / SSR 预览） */
-export function renderDocument(page: CompiledPage, title = 'LinkerFrame'): string {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:${page.theme.color.bg};">${renderPage(page)}</body></html>`;
+export function renderDocument(
+  page: CompiledPage,
+  title = 'LinkerFrame',
+  options: RenderOptions = {},
+): string {
+  const locale = resolveLocale(page, options.locale);
+  return `<!doctype html><html lang="${esc(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;background:${page.theme.color.bg};">${renderPage(page, options)}</body></html>`;
 }

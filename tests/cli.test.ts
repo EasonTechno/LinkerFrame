@@ -141,3 +141,52 @@ test('页面文件不存在退出码 1，并给出中文提示', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /无法加载页面文件/);
 });
+
+test('build 输出 irVersion 与语言无关的 i18n 表', () => {
+  const result = run(['build', PAGE]);
+  assert.equal(result.status, 0);
+  const ir = JSON.parse(result.stdout);
+  assert.equal(ir.irVersion, 1);
+  assert.equal(ir.i18n.defaultLocale, 'en');
+  assert.equal(ir.i18n.locales['zh-CN']['dashboard.title'], '运营总览');
+  // spec 中保留 key，而不是已解析的文案
+  assert.deepEqual(ir.spec.children[0].title, { t: 'dashboard.title' });
+});
+
+test('build --locale 接受已知语言', () => {
+  const result = run(['build', PAGE, '--locale', 'zh-CN']);
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(result.stdout).irVersion, 1);
+});
+
+test('render --to web --locale zh-CN 输出中文文案与正确的 html lang', () => {
+  const result = run(['render', '--to', 'web', PAGE, '--locale', 'zh-CN']);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /<html lang="zh-CN">/);
+  assert.match(result.stdout, /运营总览/);
+  assert.ok(!result.stdout.includes('Operations Overview'));
+});
+
+test('render --to react --locale zh-CN 生成产物运行后输出中文', () => {
+  const dir = tempDir();
+  try {
+    const out = join(dir, 'App.ts');
+    const result = run(['render', '--to', 'react', PAGE, '--locale', 'zh-CN', '--out', out]);
+    assert.equal(result.status, 0);
+    const source = readFileSync(out, 'utf8');
+    assert.match(source, /locale = "zh-CN"/);
+
+    const executed = spawnSync(process.execPath, [out], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(executed.status, 0, executed.stderr);
+    assert.match(executed.stdout, /运营总览/);
+    assert.ok(!executed.stdout.includes('Operations Overview'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('未知 locale 退出码 2，并列出可用 locale', () => {
+  const result = run(['render', '--to', 'web', PAGE, '--locale', 'fr-FR']);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /未知 locale "fr-FR"；可用 locale：en \| zh-CN/);
+});

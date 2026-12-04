@@ -1,104 +1,218 @@
 {
-  "kind": "screen",
-  "title": "运营总览",
-  "children": [
-    {
-      "kind": "header",
-      "title": "运营总览",
-      "subtitle": "今天 · 实时数据",
-      "avatar": true,
-      "id": "dashboard.screen.1.header.1"
+  "irVersion": 1,
+  "route": "dashboard",
+  "theme": {
+    "name": "brand",
+    "color": {
+      "bg": "#0B1020",
+      "surface": "#141A32",
+      "surfaceAlt": "#1B2140",
+      "border": "#2A3157",
+      "text": "#F5F7FF",
+      "textMuted": "#9AA4C7",
+      "brand": "#7C6CF6",
+      "accent": "#22D3EE",
+      "success": "#34D399",
+      "warn": "#FBBF24",
+      "danger": "#FB7185",
+      "onBrand": "#FFFFFF"
     },
-    {
-      "kind": "card",
-      "title": "核心指标",
-      "children": [
-        {
-          "kind": "statGrid",
-          "columns": 3,
-          "items": [
-            {
-              "label": "本月收入",
-              "value": "¥128,430",
-              "delta": "12.4%",
-              "trend": "up"
-            },
-            {
-              "label": "活跃用户",
-              "value": "9,231",
-              "delta": "3.1%",
-              "trend": "up"
-            },
-            {
-              "label": "转化率",
-              "value": "4.8%",
-              "delta": "0.6%",
-              "trend": "down"
-            }
-          ],
-          "id": "dashboard.screen.1.card.2.statGrid.1"
-        }
-      ],
-      "id": "dashboard.screen.1.card.2"
+    "radius": {
+      "sm": "8px",
+      "md": "14px",
+      "lg": "22px",
+      "pill": "999px"
     },
-    {
-      "kind": "card",
-      "title": "重点渠道",
-      "children": [
-        {
-          "kind": "list",
-          "items": [
-            {
-              "title": "官网直达",
-              "subtitle": "SEO 优化生效",
-              "meta": "+18.2%",
-              "tone": "success"
-            },
-            {
-              "title": "应用商店",
-              "subtitle": "新版本上线",
-              "meta": "+9.4%",
-              "tone": "success"
-            },
-            {
-              "title": "社群裂变",
-              "subtitle": "活动已结束",
-              "meta": "-4.1%",
-              "tone": "danger"
-            }
-          ],
-          "id": "dashboard.screen.1.card.3.list.1"
-        }
-      ],
-      "id": "dashboard.screen.1.card.3"
+    "space": {
+      "unit": 4
     },
-    {
-      "kind": "row",
-      "align": "between",
-      "children": [
-        {
-          "kind": "button",
-          "label": "导出报表",
-          "action": "export",
-          "intent": "primary",
-          "id": "dashboard.screen.1.row.4.button.1"
-        },
-        {
-          "kind": "button",
-          "label": "查看详情",
-          "action": "details",
-          "intent": "secondary",
-          "id": "dashboard.screen.1.row.4.button.2"
-        }
-      ],
-      "id": "dashboard.screen.1.row.4"
+    "font": {
+      "display": "Inter, 'SF Pro Display', system-ui, sans-serif",
+      "body": "Inter, system-ui, -apple-system, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, Menlo, monospace"
     },
-    {
-      "kind": "text",
-      "text": "本页面由后端逻辑生成，前端零手写。",
-      "variant": "caption",
-      "id": "dashboard.screen.1.text.5"
+    "shadow": {
+      "card": "0 18px 40px -18px rgba(124,108,246,0.45)"
     }
-  ],
-  "id": "dashboard.screen.1"
+  },
+  "spec": {
+    "kind": "screen",
+    "title": {
+      "t": "dashboard.title"
+    },
+    "children": [
+      {
+        "kind": "header",
+        "title": {
+          "t": "dashboard.title"
+        },
+        "subtitle": {
+          "t": "dashboard.subtitle"
+        },
+        "avatar": true,
+        "id": "dashboard.screen.1.header.1"
+      },
+      {
+        "kind": "card",
+        "title": {
+          "t": "dashboard.metrics"
+        },
+        "children": [
+          {
+            "kind": "statGrid",
+            "columns": 3,
+            "items": [
+              {
+                "label": {
+                  "t": "dashboard.stat.revenue"
+                },
+                "value": "¥128,430",
+                "delta": "12.4%",
+                "trend": "up"
+              },
+              {
+                "label": {
+                  "t": "dashboard.stat.users"
+                },
+                "value": "9,231",
+                "delta": "3.1%",
+                "trend": "up"
+              },
+              {
+                "label": {
+                  "t": "dashboard.stat.conversion"
+                },
+                "value": "4.8%",
+                "delta": "0.6%",
+                "trend": "down"
+              }
+            ],
+            "id": "dashboard.screen.1.card.2.statGrid.1"
+          }
+        ],
+        "id": "dashboard.screen.1.card.2"
+      },
+      {
+        "kind": "card",
+        "title": {
+          "t": "dashboard.channels"
+        },
+        "children": [
+          {
+            "kind": "list",
+            "items": [
+              {
+                "title": {
+                  "t": "dashboard.channel.web"
+                },
+                "subtitle": {
+                  "t": "dashboard.channel.web.note"
+                },
+                "meta": "+18.2%",
+                "tone": "success"
+              },
+              {
+                "title": {
+                  "t": "dashboard.channel.app"
+                },
+                "subtitle": {
+                  "t": "dashboard.channel.app.note"
+                },
+                "meta": "+9.4%",
+                "tone": "success"
+              },
+              {
+                "title": {
+                  "t": "dashboard.channel.social"
+                },
+                "subtitle": {
+                  "t": "dashboard.channel.social.note"
+                },
+                "meta": "-4.1%",
+                "tone": "danger"
+              }
+            ],
+            "id": "dashboard.screen.1.card.3.list.1"
+          }
+        ],
+        "id": "dashboard.screen.1.card.3"
+      },
+      {
+        "kind": "row",
+        "align": "between",
+        "children": [
+          {
+            "kind": "button",
+            "label": {
+              "t": "dashboard.export"
+            },
+            "action": "export",
+            "intent": "primary",
+            "id": "dashboard.screen.1.row.4.button.1"
+          },
+          {
+            "kind": "button",
+            "label": {
+              "t": "dashboard.details"
+            },
+            "action": "details",
+            "intent": "secondary",
+            "id": "dashboard.screen.1.row.4.button.2"
+          }
+        ],
+        "id": "dashboard.screen.1.row.4"
+      },
+      {
+        "kind": "text",
+        "text": {
+          "t": "dashboard.footer"
+        },
+        "variant": "caption",
+        "id": "dashboard.screen.1.text.5"
+      }
+    ],
+    "id": "dashboard.screen.1"
+  },
+  "nodeCount": 10,
+  "i18n": {
+    "defaultLocale": "en",
+    "locales": {
+      "en": {
+        "dashboard.title": "Operations Overview",
+        "dashboard.subtitle": "Today · live data",
+        "dashboard.metrics": "Core metrics",
+        "dashboard.channels": "Top channels",
+        "dashboard.export": "Export report",
+        "dashboard.details": "View details",
+        "dashboard.footer": "This page is generated from backend logic — zero handwritten frontend.",
+        "dashboard.stat.revenue": "Revenue this month",
+        "dashboard.stat.users": "Active users",
+        "dashboard.stat.conversion": "Conversion rate",
+        "dashboard.channel.web": "Direct website",
+        "dashboard.channel.app": "App store",
+        "dashboard.channel.social": "Social referrals",
+        "dashboard.channel.web.note": "SEO improvements paying off",
+        "dashboard.channel.app.note": "New release shipped",
+        "dashboard.channel.social.note": "Campaign ended"
+      },
+      "zh-CN": {
+        "dashboard.title": "运营总览",
+        "dashboard.subtitle": "今天 · 实时数据",
+        "dashboard.metrics": "核心指标",
+        "dashboard.channels": "重点渠道",
+        "dashboard.export": "导出报表",
+        "dashboard.details": "查看详情",
+        "dashboard.footer": "本页面由后端逻辑生成，前端零手写。",
+        "dashboard.stat.revenue": "本月收入",
+        "dashboard.stat.users": "活跃用户",
+        "dashboard.stat.conversion": "转化率",
+        "dashboard.channel.web": "官网直达",
+        "dashboard.channel.app": "应用商店",
+        "dashboard.channel.social": "社群裂变",
+        "dashboard.channel.web.note": "SEO 优化生效",
+        "dashboard.channel.app.note": "新版本上线",
+        "dashboard.channel.social.note": "活动已结束"
+      }
+    }
+  }
 }

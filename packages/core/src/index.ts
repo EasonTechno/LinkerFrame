@@ -1,5 +1,9 @@
 // LinkerFrame Core —— 公共出口
 export type {
+  IRVersion,
+  TextRef,
+  LocalizedText,
+  I18nConfig,
   Tone,
   TextVariant,
   ButtonIntent,
@@ -8,6 +12,7 @@ export type {
   UINode,
   PageDefinition,
 } from './spec.ts';
+export { IR_VERSION } from './spec.ts';
 
 export type { ThemeTokens } from './tokens.ts';
 export { themes, getTheme, toneColor, sp } from './tokens.ts';

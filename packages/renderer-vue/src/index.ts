@@ -8,7 +8,7 @@
 // - 节点 id 透传到 data-lf-id；颜色一律来自语义令牌。
 
 import type { CompiledPage } from '../../core/src/index.ts';
-import type { RChild, RElement } from '../../renderer-shared/src/index.ts';
+import type { RChild, RElement, RenderOptions } from '../../renderer-shared/src/index.ts';
 import { buildPage, escapeHtml, styleToCssText } from '../../renderer-shared/src/index.ts';
 
 /** 与 Vue h() 同签名的最小子集 */
@@ -35,18 +35,28 @@ export function treeToVNode(el: RElement, h: HyperScript = defaultH): unknown {
   return h(el.tag, { ...el.attrs, style: el.style }, children);
 }
 
-/** 整页 → Vue VNode */
-export function renderPage(page: CompiledPage, h: HyperScript = defaultH): unknown {
-  return treeToVNode(buildPage(page), h);
+/** 整页 → Vue VNode（options.locale 决定文案语言） */
+export function renderPage(
+  page: CompiledPage,
+  h: HyperScript = defaultH,
+  options: RenderOptions = {},
+): unknown {
+  return treeToVNode(buildPage(page, options), h);
 }
 
 /**
  * 创建 NodeView 组件：Vue 函数式组件，接收 `{ page: CompiledPage }`。
  * 真实 Vue 中这样用：const NodeView = createNodeView(h);
  */
-export function createNodeView(h: HyperScript = defaultH) {
-  return function NodeView(props: { page: CompiledPage }): unknown {
-    return treeToVNode(buildPage(props.page), h);
+export function createNodeView(
+  h: HyperScript = defaultH,
+  options: RenderOptions = {},
+) {
+  return function NodeView(props: { page: CompiledPage; locale?: string }): unknown {
+    return treeToVNode(
+      buildPage(props.page, { locale: props.locale ?? options.locale }),
+      h,
+    );
   };
 }
 
@@ -90,6 +100,9 @@ function serializeVNode(node: unknown): string {
  * 最小 SSR 序列化：Vue VNode → HTML。
  * 真实项目请用 @vue/server-renderer；这里是为了零依赖、可在 Node 测试中断言结构。
  */
-export function renderToString(page: CompiledPage): string {
-  return serializeVNode(renderPage(page));
+export function renderToString(
+  page: CompiledPage,
+  options: RenderOptions = {},
+): string {
+  return serializeVNode(renderPage(page, defaultH, options));
 }
