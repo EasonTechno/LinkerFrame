@@ -1,10 +1,12 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="LinkerFrame — 写一次后端页面逻辑，编译出多端 UI" width="100%" />
+<img src="assets/banner.svg" alt="LinkerFrame — write backend page logic once, compile multi-platform UI" width="100%" />
 
 <br/>
 
-**写一次后端页面逻辑，编译出 React · Vue 多端 UI。设计令牌永不丢失，换后端如换插件。**（Flutter / SwiftUI 仍在路线图，尚未实现）
+**Write backend page logic once; compile it to React · Vue UIs. Design tokens never drift — swap backends like swapping a plugin.** (Flutter / SwiftUI are on the roadmap and **not implemented** yet.)
+
+<p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p>
 <img alt="license" src="https://img.shields.io/badge/license-MIT-7C6CF6?style=flat-square&labelColor=0B1020" />
@@ -14,71 +16,71 @@
 </p>
 
 <p>
-<a href="#-什么是-linkerframe">是什么</a> ·
-<a href="#-解剖一页-linkerframe-anatomy">解剖图</a> ·
-<a href="#-快速开始">快速开始</a> ·
-<a href="#-核心概念">核心概念</a> ·
-<a href="#-定位与竞品">定位</a> ·
-<a href="docs/ARCHITECTURE.md">架构文档</a>
+<a href="#-what-is-linkerframe">What it is</a> ·
+<a href="#-anatomy-of-a-linkerframe-page">Anatomy</a> ·
+<a href="#-quick-start">Quick start</a> ·
+<a href="#-core-concepts">Core concepts</a> ·
+<a href="#-positioning-and-alternatives">Positioning</a> ·
+<a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
 
 </div>
 
 ---
 
-## ✦ 一句话
+## ✦ What is LinkerFrame?
 
-> 前端不该是「换后端就重写」的负担。
-> **LinkerFrame 把前端变成一种编译目标** —— 你写后端页面逻辑，它编译出多端 UI，设计令牌始终由后端掌控。
+> The frontend should not be a tax you pay every time you change backends.
+> **LinkerFrame turns the frontend into a compilation target** — you write backend page logic, it compiles to multi-platform UI, and design tokens always stay under backend control.
 
-传统开发里，一个后端配一个前端，二者用 REST 临时粘合；换框架（Rust→Flutter）或换后端，UI 与设计令牌一起报废。
-LinkerFrame 在两者之间插入一层**语言无关、渲染器无关的 IR（页面描述中间层）**，让后端与前端各司其职、互不绑架。
+In traditional development, one backend gets one frontend, glued together with REST. Change the framework (Rust → Flutter) or change the backend, and both the UI and the design tokens are thrown away.
+LinkerFrame inserts a **language-neutral, renderer-neutral IR (intermediate page representation)** between the two, so backend and frontend each do their job without holding each other hostage.
 
 <div align="center">
-<img src="assets/architecture.svg" alt="架构总览：多语言后端 → LinkerFrame Core → 多渲染器" width="100%" />
+<img src="assets/architecture.svg" alt="Architecture overview: multi-language backends → LinkerFrame Core → multiple renderers" width="100%" />
 </div>
 
 ---
 
-## ✦ 解剖一页 LinkerFrame · Anatomy
+## ✦ Anatomy of a LinkerFrame page
 
-> 一页应用被拆成 **6 层**。每层都可独立替换 —— 换后端不动设计，换前端不丢令牌。
+> A page is split into **6 layers**. Every layer can be replaced independently — swap the backend without touching design; swap the frontend without losing tokens.
 
 <div align="center">
-<img src="assets/anatomy.svg" alt="LinkerFrame 页面解剖爆炸图" width="100%" />
+<img src="assets/anatomy.svg" alt="Exploded view of a LinkerFrame page" width="100%" />
 </div>
 
-| # | 层 | 职责 | 可替换性 |
+| # | Layer | Responsibility | Replaceable? |
 |:-:|:--|:--|:--|
-| **01** | **Backend Logic** | 用 TS / Go / Rust 描述「数据 + 布局 + 交互意图」 | ✅ 换语言零成本 |
-| **02** | **Compiler** | 规范化、补默认值、分配稳定 id、校验 | 核心，稳定 |
-| **03** | **Page Spec · IR** | 语言无关 / 渲染器无关的页面描述，唯一可信来源 | 核心契约 |
-| **04** | **Token Engine** | DTCG 设计令牌，语义色 / 圆角 / 间距 / 字体 | ✅ 后端掌控 |
-| **05** | **Renderer ABI** | 渲染器适配接口，IR → 真实 UI | ✅ 换前端零成本 |
-| **06** | **Rendered UI** | React / Vue 的真实界面（Flutter / SwiftUI 规划中） | 任意扩展 |
+| **01** | **Backend Logic** | Describe "data + layout + interaction intent" in TS / Go / Rust | ✅ Switch languages at zero cost |
+| **02** | **Compiler** | Normalize, fill defaults, assign stable ids, validate | Core, stable |
+| **03** | **Page Spec · IR** | Language-neutral / renderer-neutral page description, the single source of truth | Core contract |
+| **04** | **Token Engine** | DTCG design tokens: semantic color / radius / spacing / font | ✅ Backend-controlled |
+| **05** | **Renderer ABI** | Adapter interface from IR to real UI | ✅ Swap frontends at zero cost |
+| **06** | **Rendered UI** | The actual interface on React / Vue (Flutter / SwiftUI planned) | Extend freely |
 
 ---
 
-## ✦ 它解决什么
+## ✦ What it solves
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 😩 今天
-- 换后端 → 前端全部重写
-- 换前端框架 → 设计令牌全丢
-- 设计稿与代码各改各的，逐渐漂移
-- 一个功能，前后端两套逻辑对不齐
+### 😩 Today
+- Change the backend → rewrite the entire frontend
+- Change the frontend framework → lose every design token
+- Design and code drift apart, edit after edit
+- One feature, two implementations that never quite match
 
 </td>
 <td width="50%" valign="top">
 
-### ✨ 用 LinkerFrame
-- 换后端 → 只换「输入」，UI 不动
-- 换前端 → 只换「渲染器」，令牌不动
-- 令牌是后端一等公民，天然一致
-- 页面逻辑只有一份，编译到多端
+### ✨ With LinkerFrame
+- Change the backend → swap the "input", UI stays put
+- Change the frontend → swap the "renderer", tokens stay put
+- Tokens are a backend first-class citizen, consistent by construction
+- Page logic exists once and compiles to every target
 
 </td>
 </tr>
@@ -86,27 +88,34 @@ LinkerFrame 在两者之间插入一层**语言无关、渲染器无关的 IR（
 
 ---
 
-## ✦ 三步工作流
+## ✦ Three-step workflow
 
 <div align="center">
-<img src="assets/flow.svg" alt="三步工作流：写后端逻辑 → 生成 IR → 多端渲染" width="100%" />
+<img src="assets/flow.svg" alt="Three-step workflow: write backend logic → generate IR → render everywhere" width="100%" />
 </div>
 
 ```ts
-// ① 后端页面逻辑（TS / Go / Rust 皆可，这里以 TS 示意）
+// ① Backend page logic (TS / Go / Rust — TS shown here)
 export function dashboard(data: DashboardData): PageDefinition {
   return {
     route: 'dashboard',
-    theme: 'brand',                       // 令牌主题，由后端决定
+    theme: 'brand',                       // token theme, decided by the backend
+    i18n: {
+      defaultLocale: 'en',
+      locales: {
+        en: { 'dashboard.title': 'Operations Overview', 'dashboard.export': 'Export report' },
+        'zh-CN': { 'dashboard.title': '运营总览', 'dashboard.export': '导出报表' },
+      },
+    },
     root: {
       kind: 'screen',
-      title: '运营总览',
+      title: { t: 'dashboard.title' },    // text stays a key — language is chosen at render time
       children: [
-        { kind: 'header', title: '运营总览', subtitle: '今天 · 实时数据', avatar: true },
-        { kind: 'card', title: '核心指标', children: [
+        { kind: 'header', title: { t: 'dashboard.title' }, subtitle: 'Today · live data', avatar: true },
+        { kind: 'card', title: 'Core metrics', children: [
           { kind: 'statGrid', columns: 3, items: toStats(data) },
         ]},
-        { kind: 'button', label: '导出报表', action: 'export', intent: 'primary' },
+        { kind: 'button', label: { t: 'dashboard.export' }, action: 'export', intent: 'primary' },
       ],
     },
   };
@@ -114,62 +123,79 @@ export function dashboard(data: DashboardData): PageDefinition {
 ```
 
 ```jsonc
-// ② 编译产物：Page Spec (IR) —— 语言无关、渲染器无关
+// ② Compiled output: Page Spec (IR) — language-neutral, renderer-neutral
 {
-  "kind": "screen",
-  "title": "运营总览",
-  "children": [
-    { "kind": "header", "title": "运营总览", "id": "dashboard.screen.1.header.1" },
-    { "kind": "card", "title": "核心指标", "id": "dashboard.screen.1.card.2",
-      "children": [{ "kind": "statGrid", "columns": 3, "items": [/* … */] }] }
-  ]
+  "irVersion": 1,
+  "route": "dashboard",
+  "spec": {
+    "kind": "screen",
+    "title": { "t": "dashboard.title" },
+    "children": [
+      { "kind": "header", "title": { "t": "dashboard.title" }, "id": "dashboard.screen.1.header.1" },
+      { "kind": "card", "title": "Core metrics", "id": "dashboard.screen.1.card.2",
+        "children": [{ "kind": "statGrid", "columns": 3, "items": [/* … */] }] }
+    ]
+  },
+  "i18n": {
+    "defaultLocale": "en",
+    "locales": {
+      "en": { "dashboard.title": "Operations Overview" },
+      "zh-CN": { "dashboard.title": "运营总览" }
+    }
+  }
 }
 ```
 
 ```bash
-# ③ 渲染到任意端（同一份 IR + 同一套令牌）
+# ③ Render to any target (same IR + same tokens)
 $ linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
 $ linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
 $ linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
+
+# Pick a language at render time — the IR never changes
+$ linkerframe render --to web demo/backend/pages/dashboard.ts --locale zh-CN --out demo/web/zh-CN/preview.html
 ```
 
-三个渲染器共用同一套 IR→渲染树遍历，输出的节点数与 `data-lf-id` 完全一致；
-Flutter / SwiftUI 渲染器尚未实现，不在当前能力范围内。
+All three renderers share the same IR→render-tree traversal; their node counts and `data-lf-id` values are identical. The same IR renders in English or Chinese depending on `--locale`.
+Flutter / SwiftUI renderers are **not implemented** and are outside the current scope.
 
 ---
 
-## ✦ Design Tokens 是一等公民
+## ✦ Design tokens are first-class
 
 <div align="center">
-<img src="assets/tokens.svg" alt="同一套设计令牌渲染出 Light / Dark / Neon 三种主题" width="100%" />
+<img src="assets/tokens.svg" alt="One token set rendering Light / Dark / Neon themes" width="100%" />
 </div>
 
-令牌由**后端掌控**，渲染器只认语义（`brand` / `accent` / `success`…），从不硬编码色值。
-换后端、换渲染器，视觉语义都不漂移 —— 这就是「不会因为换框架而丢失设计 token」的机制保证。
+Tokens are **owned by the backend**. Renderers only understand semantics (`brand` / `accent` / `success`…) and never hardcode color values.
+Swap the backend or the renderer, and the visual semantics still don't drift — that is the mechanical guarantee behind "you never lose design tokens when you change frameworks".
 
 ---
 
-## ✦ 快速开始
+## ✦ Quick start
 
 ```bash
-git clone https://github.com/<your-org>/LinkerFrame.git
+git clone https://github.com/EasonTechno/LinkerFrame.git
 cd LinkerFrame
 
-# Node 24+ 原生执行 TS，零依赖、无需构建
+# Node 24+ runs TypeScript natively: zero dependencies, no build step
 node demo/run.ts
 
-# 内置测试（node:test，28 项）
+# Built-in tests (node:test)
 npm test
 
-# CLI：想全局使用可先 npm link；否则直接 node bin/linkerframe.mjs
+# CLI: npm link for global use, or run node bin/linkerframe.mjs directly
 linkerframe --help
 linkerframe build demo/backend/pages/dashboard.ts
 linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
 linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
 linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
+
+# Same page in Chinese; unknown locales fail loudly and list what is available
+linkerframe render --to web demo/backend/pages/dashboard.ts --locale zh-CN --out demo/web/zh-CN/preview.html
 ```
 
-输出：
+Output:
 
 ```
   ╭──────────────────────────────────────────────╮
@@ -177,95 +203,104 @@ linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue
   ╰──────────────────────────────────────────────╯
   route     : dashboard
   theme     : brand  (backend-controlled)
+  irVersion : 1
   nodes     : 10
+  locales   : en · zh-CN  (default: en)
   IR        : demo/web/page.ir.json
   preview   : demo/web/preview.html
   react     : demo/web/react/preview.html
   vue       : demo/web/vue/preview.html
-  parity    : web 10 · react 10 · vue 10 → ids identical ✅
+  parity en     : web 10 · react 10 · vue 10 → ids identical ✅
+  parity zh-CN  : web 10 · react 10 · vue 10 → ids identical ✅
+  cross-locale : en 10 = zh-CN 10 → node counts identical ✅
 ```
 
-打开 `demo/web/preview.html`，你会看到**完全由后端逻辑生成**的界面 —— 前端零手写。
-`demo/web/react/App.ts` 与 `demo/web/vue/App.ts` 是可直接 `node` 运行的组件源码（打印 SSR HTML），
-也可在真实 React / Vue 项目中注入框架自己的 `createElement` / `h` 使用。
+Open `demo/web/preview.html` and you get an interface **generated entirely from backend logic** — no handwritten frontend.
+`demo/web/react/App.ts` and `demo/web/vue/App.ts` are component sources you can run directly with `node` (they print SSR HTML), or mount in a real React / Vue project by injecting the framework's own `createElement` / `h`. Chinese previews live under `demo/web/zh-CN/`.
 
-> 💡 想换主题？把后端逻辑里的 `theme: 'brand'` 改成 `'light'` / `'dark'` / `'neon'`，重跑即可。UI 结构不变，视觉焕然一新。
+> 💡 Want a different theme? Change `theme: 'brand'` in the backend logic to `'light'` / `'dark'` / `'neon'` and rerun. The UI structure stays the same; the visuals change completely.
 
 ---
 
-## ✦ 核心概念
+## ✦ Core concepts
 
 <table>
-<tr><td width="140"><b>Page Spec (IR)</b></td><td>页面描述中间层。一棵声明式 UI 树，是「页面」的全部词汇表。语言无关、渲染器无关。</td></tr>
-<tr><td><b>Compiler</b></td><td>把后端页面逻辑规范化为 IR：补默认值、分配稳定 id、校验结构、装载令牌。</td></tr>
-<tr><td><b>Token Engine</b></td><td>设计令牌（DTCG 风格）解析与主题管理。语义色调 → 具体色值，渲染器永不碰硬编码。</td></tr>
-<tr><td><b>Renderer ABI</b></td><td>渲染器适配接口。当前已实现 Web / React / Vue 三个渲染器，共享同一份 IR→渲染树遍历；Flutter / SwiftUI 尚未实现。</td></tr>
-<tr><td><b>Stable id</b></td><td>编译期为每个节点分配稳定 id，支撑增量更新与远程 patch（SDUI 热更新）。</td></tr>
+<tr><td width="180"><b>Page Spec (IR)</b></td><td>The intermediate page representation. A declarative UI tree and the complete vocabulary of a "page". Language-neutral and renderer-neutral.</td></tr>
+<tr><td><b>Compiler</b></td><td>Normalizes backend page logic into IR: fills defaults, assigns stable ids, validates structure, loads tokens, validates i18n keys.</td></tr>
+<tr><td><b>Token Engine</b></td><td>DTCG-style design-token resolution and theme management. Semantic tones map to concrete colors; renderers never touch hardcoded values.</td></tr>
+<tr><td><b>i18n</b></td><td>Text fields may be written as <code>{ t: 'key' }</code>. The IR keeps the key plus its message table; the locale is chosen at render time. The same IR renders in any language.</td></tr>
+<tr><td><b>Renderer ABI</b></td><td>The renderer adapter interface. Web / React / Vue are implemented today and share one IR→render-tree traversal; Flutter / SwiftUI are not implemented.</td></tr>
+<tr><td><b>Stable id</b></td><td>The compiler assigns every node a stable id, enabling incremental updates and remote patches (SDUI hot updates).</td></tr>
 </table>
 
-详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details (also available in [简体中文](docs/zh-CN/ARCHITECTURE.md)).
 
 ---
 
-## ✦ 定位与竞品
+## ✦ Positioning and alternatives
 
-LinkerFrame 站在三类成熟方案的**交集**，做它们各自没做全的事：
+LinkerFrame sits at the **intersection** of three mature categories, doing what each of them leaves unfinished:
 
-| 类别 | 代表 | 它做到了 | 它没做（LinkerFrame 的差异） |
+| Category | Examples | What they do | What they don't (LinkerFrame's difference) |
 |:--|:--|:--|:--|
-| **Server-Driven UI** | DivKit、Beagle、Hyperview | 后端 JSON → 多端原生 | 规则是死 JSON、绑移动端、无令牌体系 |
-| **Schema → 管理后台** | Refine、React-Admin、AdminJS | API 结构 → 自动 CRUD | 锁死 React/MUI、只做后台 |
-| **自动 API** | Hasura | 数据库 → 自动 GraphQL | 只到 API，不出 UI |
-| **AI 生成 UI** | v0、Lovable、Bolt | 自然语言 → 整套 App | 不可控、难维护、令牌易漂移 |
+| **Server-Driven UI** | DivKit, Beagle, Hyperview | Backend JSON → native UI on many platforms | Rigid JSON rules, mobile-only, no token system |
+| **Schema → Admin** | Refine, React-Admin, AdminJS | API shape → automatic CRUD | Locked to React/MUI, admin-only |
+| **Automatic APIs** | Hasura | Database → GraphQL automatically | Stops at the API, no UI |
+| **AI-generated UI** | v0, Lovable, Bolt | Natural language → a whole app | Hard to control, hard to maintain, tokens drift easily |
 
-> **差异点**：后端语言无关 ＋ 同一逻辑编译多渲染器 ＋ 设计令牌后端一等公民 —— 三者交集目前无人同时做到。
+> **The difference**: language-agnostic backends + one logic compiling to multiple renderers + design tokens as a backend first-class citizen. Nobody currently covers all three at once.
 
-**诚实的边界**：SDUI 用灵活性换可控性，存在表达力天花板；AI 生成正在压低门槛。LinkerFrame 的护城河是 AI 给不了的**确定性**：可复现、可版本化、多端像素一致、令牌不漂移。
+**Honest boundaries**: SDUI trades flexibility for control and has a ceiling on expressiveness; AI generation keeps lowering the barrier. LinkerFrame's moat is the **determinism** AI cannot provide: reproducible, versionable, pixel-consistent across targets, with tokens that never drift.
 
 ---
 
-## ✦ 仓库结构
+## ✦ Repository layout
 
 ```text
 LinkerFrame/
 ├── packages/
-│   ├── core/                 # IR 类型 · Compiler · Token Engine
+│   ├── core/                 # IR types · Compiler · Token Engine
 │   │   └── src/{spec,compile,tokens,index}.ts
-│   ├── renderer-shared/      # 公共遍历：IR 节点 → 与框架无关的渲染树
-│   ├── renderer-web/         # Web 渲染器：渲染树 → HTML 字符串
-│   ├── renderer-react/       # React 渲染器：函数组件 + 字符串 SSR
-│   ├── renderer-vue/         # Vue 渲染器：h() 渲染函数 + 字符串 SSR
-│   └── cli/                  # CLI 逻辑：build / render / 参数解析
-├── bin/linkerframe.mjs       # 命令行入口（node 直接执行）
+│   ├── renderer-shared/      # Shared traversal + render-time i18n resolution
+│   ├── renderer-web/         # Web renderer: render tree → HTML string
+│   ├── renderer-react/       # React renderer: function components + string SSR
+│   ├── renderer-vue/         # Vue renderer: h() render functions + string SSR
+│   └── cli/                  # CLI logic: build / render / argument parsing
+├── bin/linkerframe.mjs       # Command-line entry (runs directly with node)
 ├── demo/
-│   ├── backend/pages/        # 后端页面逻辑示例（只写逻辑，不写 UI）
-│   ├── run.ts                # 一键：编译 → IR → 三端预览 + 一致性校验
-│   └── web/                  # 产物：IR、三端 preview.html、react|vue 的 App.ts
-├── tests/                    # node:test：core / 三渲染器一致性 / CLI
-├── assets/                   # README 图解（SVG）
-└── docs/ARCHITECTURE.md      # 架构与设计决策
+│   ├── backend/pages/        # Example backend page logic (logic only, no UI)
+│   ├── run.ts                # One command: compile → IR → en/zh-CN previews + parity
+│   └── web/                  # Artifacts: IR, preview.html, react|vue App.ts
+├── tests/                    # node:test: core / i18n / renderer parity / CLI
+├── assets/                   # README illustrations (SVG)
+├── docs/
+│   ├── ARCHITECTURE.md       # English architecture and design decisions
+│   └── zh-CN/ARCHITECTURE.md # 简体中文架构文档
+├── README.zh-CN.md
+└── README.md
 ```
 
 ---
 
 ## ✦ Roadmap
 
-- [x] Page Spec (IR) 类型系统 + 确定性稳定 id
-- [x] Compiler（规范化 / 校验）
-- [x] Token Engine（多主题）
-- [x] Web 渲染器 + 可跑 Demo
-- [x] React / Vue 渲染器适配层（共享 IR→渲染树遍历）
-- [x] CLI（`linkerframe build` / `linkerframe render --to web|react|vue`）
-- [x] Node 内置测试（`node --test`，覆盖 stable id / 令牌 / 三端一致性 / CLI）
-- [ ] Flutter / SwiftUI 渲染器 —— **未实现**，Roadmap 待办
-- [ ] Go / Rust 后端 SDK（产出同一 IR）
-- [ ] 远程 patch / SDUI 热更新
+- [x] Page Spec (IR) type system + deterministic stable ids
+- [x] Compiler (normalization / validation)
+- [x] Token Engine (multiple themes)
+- [x] Web renderer + runnable demo
+- [x] React / Vue renderer adapters (shared IR→render-tree traversal)
+- [x] CLI (`linkerframe build` / `linkerframe render --to web|react|vue`)
+- [x] Built-in tests (`node --test`: stable ids / tokens / renderer parity / CLI)
+- [x] Framework-level i18n (`{ t: 'key' }` refs, render-time locale resolution, `--locale`)
+- [ ] Flutter / SwiftUI renderers — **not implemented**, roadmap item
+- [ ] Go / Rust backend SDKs (emitting the same IR)
+- [ ] Remote patches / SDUI hot updates
 
 ---
 
-## ✦ 贡献
+## ✦ Contributing
 
-欢迎 Issue 与 PR。这个项目在**早期预览**阶段，方向与边界都还在打磨 —— 如果你也厌倦了「换后端就重写前端」，非常欢迎一起把它做出来。
+Issues and PRs are welcome. The project is in **early preview**: its direction and boundaries are still being shaped. If you are also tired of "rewrite the frontend every time the backend changes", come build it with us.
 
 ## ✦ License
 

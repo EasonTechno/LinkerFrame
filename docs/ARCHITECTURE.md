@@ -1,135 +1,147 @@
 <div align="center">
 
-<img src="../assets/architecture.svg" alt="LinkerFrame 架构总览" width="100%" />
+<img src="../assets/architecture.svg" alt="LinkerFrame architecture overview" width="100%" />
 
-# LinkerFrame · 架构与设计决策
+# LinkerFrame · Architecture and Design Decisions
 
-**写一次后端页面逻辑，编译出 React · Vue 多端 UI。设计令牌永不丢失。**（Flutter / SwiftUI 为路线图目标，当前未实现）
+**Write backend page logic once; compile it to React · Vue UIs. Design tokens never drift.** (Flutter / SwiftUI are roadmap goals and are not implemented.)
+
+<p><b>English</b> · <a href="zh-CN/ARCHITECTURE.md">简体中文</a></p>
 
 </div>
 
 ---
 
-## 1. 问题陈述
+## 1. Problem statement
 
-传统软件里，一个后端对应一个前端，二者用 REST 临时粘合。由此产生两类不可逆的损耗：
+In traditional software, one backend maps to one frontend, glued together with REST. This creates two irreversible kinds of loss:
 
-- **换前端框架（Rust → Flutter）→ 整个项目重写。** 页面结构、交互、样式全部锁死在某一套前端技术栈里。
-- **换后端 → 设计令牌丢失。** 颜色、圆角、间距散落在前端各处硬编码，后端一换，视觉语义无从对应。
+- **Changing the frontend framework (Rust → Flutter) rewrites the entire project.** Page structure, interactions, and styles are locked into one frontend stack.
+- **Changing the backend loses design tokens.** Colors, radii, and spacing are hardcoded across the frontend; once the backend changes, there is no way to map the visual semantics.
 
-根因是同一个：**"页面长什么样"这件事，没有一份与技术栈无关的权威描述。**
+Both have the same root cause: **there is no authoritative, technology-neutral description of "what the page looks like."**
 
-LinkerFrame 的解法，是在后端与前端之间插入一层**语言无关、渲染器无关的页面描述中间层（Page Spec / IR）**，让「页面逻辑」与「页面渲染」彻底解耦。
+LinkerFrame's answer is to insert a **language-neutral, renderer-neutral page representation (Page Spec / IR)** between backend and frontend, fully decoupling "page logic" from "page rendering".
 
 ---
 
-## 2. 分层架构
+## 2. Layered architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Backend Logic            TypeScript · Go · Rust · …          │  ← 开发者只写这一层
-│  数据 + 布局 + 交互意图                                        │
+│  Backend Logic            TypeScript · Go · Rust · …          │  ← the only layer developers write
+│  data + layout + interaction intent                          │
 └───────────────────────────────┬──────────────────────────────┘
-                                │  PageDefinition（声明式 UI 树）
+                                │  PageDefinition (declarative UI tree)
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Compiler                 规范化 · 补默认值 · 稳定 id · 校验    │
+│  Compiler           normalize · fill defaults · stable ids    │
+│                     validate structure · validate i18n        │
 └───────────────────────────────┬──────────────────────────────┘
                                 │
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Page Spec · IR           语言无关 / 渲染器无关 · 唯一可信来源  │  ← 核心契约
+│  Page Spec · IR   language-neutral / renderer-neutral · SSOT  │  ← core contract
 └───────────────┬───────────────────────────────┬──────────────┘
                 │                               │
 ┌───────────────▼─────────────┐   ┌─────────────▼──────────────┐
 │  Token Engine               │   │  Renderer ABI              │
-│  DTCG 设计令牌 · 后端掌控     │   │  IR → 真实 UI 的适配接口    │
+│  DTCG tokens · backend-owned│   │  IR → real UI adapter      │
 └───────────────┬─────────────┘   └─────────────┬──────────────┘
                 │                               │
                 └───────────────┬───────────────┘
                                 ▼
         ┌──────────┬──────────┬──────────┬──────────┐
-        │  React   │   Vue    │ Flutter  │ SwiftUI  │   ← 任意扩展
+        │  React   │   Vue    │ Flutter  │ SwiftUI  │   ← extend freely
         └──────────┴──────────┴──────────┴──────────┘
 ```
 
-三条不变式，是整套架构的支点：
+Three invariants hold the architecture together:
 
-| 不变式 | 含义 |
+| Invariant | Meaning |
 |:--|:--|
-| **换后端 = 换一份输入** | 任何语言只要产出同一份 IR，下游完全不变 |
-| **换前端 = 换一个渲染器** | 任何前端只要实现 Renderer ABI，上游完全不变 |
-| **IR 与令牌始终不变** | 它们是唯一可信来源，是架构里最稳定的部分 |
+| **Change the backend = swap an input** | Any language that emits the same IR leaves everything downstream untouched |
+| **Change the frontend = swap a renderer** | Any frontend that implements the Renderer ABI leaves everything upstream untouched |
+| **IR and tokens never change** | They are the single source of truth and the most stable part of the architecture |
 
 ---
 
-## 3. Page Spec (IR)：页面的词汇表
+## 3. Page Spec (IR): the vocabulary of a page
 
-IR 是一棵声明式 UI 树，定义在 [`packages/core/src/spec.ts`](../packages/core/src/spec.ts)。它是「页面」的全部词汇 —— 超出这套词汇的表达，就是当前版本的能力边界。
+The IR is a declarative UI tree defined in [`packages/core/src/spec.ts`](../packages/core/src/spec.ts). It is the complete vocabulary of a "page"; anything beyond this vocabulary is outside the current version's capability boundary.
 
-节点联合类型（简化）：
+The node union (simplified; text fields are `LocalizedText = string | { t: string }`):
 
 ```ts
+export type LocalizedText = string | { t: string };
+
 export type UINode =
-  | { kind: 'screen';   title: string; children: UINode[] }
-  | { kind: 'header';   title: string; subtitle?: string; avatar?: boolean }
-  | { kind: 'text';     text: string; variant?: TextVariant }
+  | { kind: 'screen';   title: LocalizedText; children: UINode[] }
+  | { kind: 'header';   title: LocalizedText; subtitle?: LocalizedText; avatar?: boolean }
+  | { kind: 'text';     text: LocalizedText; variant?: TextVariant }
   | { kind: 'statGrid'; columns?: number; items: StatItem[] }
   | { kind: 'list';     items: ListItem[] }
-  | { kind: 'card';     title?: string; children: UINode[] }
+  | { kind: 'card';     title?: LocalizedText; children: UINode[] }
   | { kind: 'row';      children: UINode[]; align?: 'start' | 'center' | 'between' }
-  | { kind: 'button';   label: string; action: string; intent?: ButtonIntent }
+  | { kind: 'button';   label: LocalizedText; action: string; intent?: ButtonIntent }
   | { kind: 'divider' }
   | { kind: 'spacer';   size?: number };
 ```
 
-每个节点都可携带三个通用字段：
+Every node may carry three generic fields:
 
-- `id?` —— 稳定 id（编译期分配，见 §4）；
-- `tone?` —— **语义色调**（`brand` / `accent` / `success` / `warn` / `danger` / `neutral`），由令牌解析成色值，节点自身从不写死颜色；
-- `gap?` —— 间距倍数（乘以 `token.space.unit`）。
+- `id?` — a stable id (assigned by the compiler; see §4);
+- `tone?` — a **semantic tone** (`brand` / `accent` / `success` / `warn` / `danger` / `neutral`) resolved to a concrete color by the token engine; nodes never hardcode colors;
+- `gap?` — a spacing multiplier (multiplied by `token.space.unit`).
 
-后端「页面逻辑」的返回值是一个 `PageDefinition`：
+A backend "page logic" function returns a `PageDefinition`:
 
 ```ts
 export interface PageDefinition {
-  route: string;                    // 例如 "dashboard"
-  theme?: string;                   // 用哪套令牌主题（backend-controlled）
-  root: UINode;                     // 根节点，必须是 screen
-  data?: Record<string, unknown>;   // 后端数据快照，便于审计 / 回放
+  route: string;                    // e.g. "dashboard"
+  theme?: string;                   // which token theme (backend-controlled)
+  root: UINode;                     // root node, must be a screen
+  data?: Record<string, unknown>;   // backend data snapshot for audit / replay
+  i18n?: {                          // optional: locale-independent message table
+    defaultLocale: string;
+    locales: Record<string, Record<string, string>>;
+  };
 }
 ```
 
-> **为什么是声明式树而不是模板字符串？** 树可以被程序化校验、比对、增量 patch、跨语言序列化；模板字符串不能。IR 的结构化，是后续所有能力（稳定 id、远程热更新、多渲染器一致性）的前提。
+> **Why a declarative tree instead of template strings?** A tree can be programmatically validated, diffed, patched incrementally, and serialized across languages; template strings cannot. The structure of the IR is the prerequisite for every later capability (stable ids, remote hot updates, multi-renderer consistency).
 
 ---
 
-## 4. Compiler：从逻辑到规范化 IR
+## 4. Compiler: from logic to normalized IR
 
-实现见 [`packages/core/src/compile.ts`](../packages/core/src/compile.ts)。它做四件事，输出 `CompiledPage`：
+Implementation: [`packages/core/src/compile.ts`](../packages/core/src/compile.ts). It outputs a `CompiledPage`:
 
 ```ts
 export interface CompiledPage {
+  irVersion: 1;        // IR contract version, carried by every compiled artifact
   route: string;
   theme: ThemeTokens;
-  spec: UINode;        // 已规范化（含稳定 id）
+  spec: UINode;        // normalized (stable ids assigned)
   nodeCount: number;
   createdAt: string;
+  i18n?: I18nConfig;   // key + message table; never resolved into one language
 }
 ```
 
-1. **校验**：`page.root` 必须存在且 `kind === 'screen'`，否则抛错。IR 的根永远是整页。
-2. **规范化**：递归遍历，为缺省 `id` 的节点分配**稳定 id**，格式为 `${父id}.${kind}.${自增序号}`，例如 `dashboard.screen.1.card.3.statGrid.4`。
-3. **装载令牌**：按 `page.theme` 取 `ThemeTokens`（缺省回落 `brand`）。
-4. **审计**：统计 `nodeCount`、记录 `createdAt`，让每次编译产物可复现、可版本化、可审计。
+1. **Validate structure**: `page.root` must exist and have `kind === 'screen'`, otherwise throw. The root of the IR is always a whole page.
+2. **Validate i18n**: `defaultLocale` must exist in `locales`; every `{ t: 'key' }` reference must exist in the default locale. Errors include the node path (e.g. `root.children[0] (header).title`) and never silently degrade.
+3. **Normalize**: recursively assign a **stable id** to nodes without one, in the form `${parentId}.${kind}.${index}`, e.g. `dashboard.screen.1.card.3.statGrid.4`.
+4. **Load tokens**: resolve `ThemeTokens` from `page.theme` (falling back to `brand`).
+5. **Audit**: record `nodeCount` and `createdAt`, making every compiled artifact reproducible, versionable, and auditable.
 
-**稳定 id 为什么重要？** 因为它是增量更新与远程 patch 的锚点：同一份页面逻辑，只要结构不变，节点的 id 就不变；客户端可以据此只替换变化的子树，而不必整页重绘。这是未来 SDUI 热更新的地基。
+**Why stable ids matter**: they are the anchors for incremental updates and remote patches. As long as the page structure does not change, node ids do not change; clients can replace only the changed subtree instead of repainting the whole page. This is the foundation for future SDUI hot updates.
 
-> **确定性**：给定相同的输入与相同的编译顺序，`compile()` 产出相同的 IR 结构。这是 LinkerFrame 相对「AI 生成 UI」的护城河 —— 可复现，而非每次都不一样。
+> **Determinism**: given the same input and compile order, `compile()` produces the same IR structure. This is LinkerFrame's moat against "AI-generated UI" — reproducible, not different every time.
 
 ---
 
-## 5. Token Engine：设计令牌是一等公民
+## 5. Token Engine: design tokens as first-class citizens
 
-实现见 [`packages/core/src/tokens.ts`](../packages/core/src/tokens.ts)。令牌分四组：
+Implementation: [`packages/core/src/tokens.ts`](../packages/core/src/tokens.ts). Tokens have four groups:
 
 ```ts
 export interface ThemeTokens {
@@ -137,132 +149,194 @@ export interface ThemeTokens {
   color: { bg; surface; surfaceAlt; border; text; textMuted;
            brand; accent; success; warn; danger; onBrand };
   radius: { sm; md; lg; pill };
-  space: { unit: number };          // 间距基准单位（当前为 4）
+  space: { unit: number };          // spacing base unit (currently 4)
   font:   { display; body; mono };
   shadow: { card };
 }
 ```
 
-内置四套主题：`brand`（默认深色品牌）、`light`、`dark`、`neon`。渲染器**只认语义**，通过两个函数解引用：
+Four themes ship built in: `brand` (the default dark brand theme), `light`, `dark`, and `neon`. Renderers **only understand semantics** and dereference through two functions:
 
 ```ts
-toneColor(theme, 'success')  // 语义 → 具体色值
-sp(theme, 4)                 // 间距倍数 → "16px"
+toneColor(theme, 'success')  // semantic → concrete color
+sp(theme, 4)                 // spacing multiplier → "16px"
 ```
 
-**这就是「换后端不会丢失设计令牌」的机制保证**：令牌属于后端产出的一部分，随 IR 一起下发；渲染器没有任何硬编码色值可以「丢」。换一套后端，只要它产出同一套语义令牌，视觉语义就完全不漂移。
+**This is the mechanical guarantee that "changing the backend never loses design tokens"**: tokens are part of the backend's output and travel with the IR; renderers have no hardcoded colors to lose. Swap in a backend that emits the same semantic tokens and the visual semantics do not drift at all.
 
 ---
 
-## 6. Renderer ABI：IR → 渲染树 → 目标格式
+## 6. i18n: language is chosen at render time
 
-「渲染器」是一个把 `(IR, ThemeTokens)` 变成真实 UI 的适配器。为了避免三个渲染器各写一遍遍历与样式计算，ABI 拆成两层：
+Implementation: [`packages/renderer-shared/src/i18n.ts`](../packages/renderer-shared/src/i18n.ts).
+
+The IR stays language-neutral. Text fields may be plain strings or references:
+
+```ts
+{ kind: 'button', label: { t: 'dashboard.export' }, action: 'export' }
+```
+
+The compiled IR keeps **the key plus the message table**; it never resolves text into a concrete language:
+
+```jsonc
+{
+  "irVersion": 1,
+  "spec": { "kind": "screen", "title": { "t": "dashboard.title" } },
+  "i18n": {
+    "defaultLocale": "en",
+    "locales": {
+      "en": { "dashboard.title": "Operations Overview", "dashboard.export": "Export report" },
+      "zh-CN": { "dashboard.title": "运营总览", "dashboard.export": "导出报表" }
+    }
+  }
+}
+```
+
+### 6.1 Resolution rules
+
+`resolveText(value, page, locale)`:
+
+1. A plain string is returned unchanged (backward compatible).
+2. A `{ t: 'key' }` reference resolves through `requested locale → defaultLocale`.
+3. If neither locale has the key, it **throws** — never returns an empty string. Errors name the key, the requested locale, and the fallback locale.
+
+If no locale is supplied, renderers use `ir.i18n.defaultLocale`; if the page has no `i18n`, they use `en`.
+
+### 6.2 Validation at compile time, errors at render time
+
+- `compile()` rejects a `defaultLocale` that is not in `locales`, a key missing from the default locale, and key references on a page without an `i18n` table. Error messages include the node path.
+- Renderers reject a missing key for the requested locale and its default fallback. This is deliberate: a missing translation is a bug that must surface, not a blank line in production.
+
+### 6.3 One IR, many languages
+
+The locale is a render-time option:
+
+```ts
+renderPage(page, { locale: 'zh-CN' });            // Web
+renderToStaticMarkup(page, { locale: 'zh-CN' });  // React
+renderToString(page, { locale: 'zh-CN' });        // Vue
+```
+
+The CLI exposes the same switch: `linkerframe build|render … --locale <tag>`. Unknown locales fail with exit code 2 and list the available locales (`en | zh-CN`). The same IR, rendered with the same locale, produces identical text in all three renderers (covered by parity tests).
+
+---
+
+## 7. Renderer ABI: IR → render tree → target format
+
+A "renderer" is an adapter that turns `(IR, ThemeTokens)` into real UI. To avoid writing traversal and style computation three times, the ABI is split into two layers:
 
 ```
-IR 节点 ──renderer-shared──► 渲染树 RElement ──各渲染器──► HTML / React Element / Vue VNode
+IR node ──renderer-shared──► render tree RElement ──each renderer──► HTML / React Element / Vue VNode
 ```
 
-### 6.1 共享层：IR → 渲染树
+### 7.1 Shared layer: IR → render tree
 
-实现见 [`packages/renderer-shared/src/tree.ts`](../packages/renderer-shared/src/tree.ts)。它只做一次穷尽遍历，产出与框架无关的纯数据：
+Implementation: [`packages/renderer-shared/src/tree.ts`](../packages/renderer-shared/src/tree.ts). It performs one exhaustive traversal and emits framework-agnostic plain data:
 
 ```ts
 interface RElement {
   tag: string;                        // 'div' | 'button' | 'span' …
   attrs: Record<string, string>;      // data-lf-id / data-lf-action / data-lf-route …
-  style: Record<string, string>;      // 由 ThemeTokens 计算出的内联样式
+  style: Record<string, string>;      // inline styles computed from ThemeTokens
   children: (RElement | string)[];
 }
 
-buildElement(node: UINode, theme: ThemeTokens): RElement   // 单个节点
-buildPage(page: CompiledPage): RElement                    // 整页（含 route/theme 元信息）
-collectIds(tree: RElement): string[]                       // 测试 / 调试
+buildElement(node, theme, context?)   // one node (context carries page + locale)
+buildPage(page, options?)             // whole page (route/theme metadata)
+collectIds(tree)                      // tests / debugging
 ```
 
-不变式：
+Invariants:
 
-- **颜色只来自语义**：所有色值经 `toneColor(theme, tone)` 解析，间距经 `sp(theme, n)`，共享层没有任何硬编码色值；
-- **id 原样透传**：每个 IR 节点的 `id` 写成 `data-lf-id`，React / Vue 同样保留，供增量更新定位；
-- **穷尽 switch**：未知 `kind` 直接抛错（`const _exhaustive: never`），新增节点类型时 TypeScript 编译期强制补全。
+- **Colors only from semantics**: every color is resolved through `toneColor(theme, tone)` and every gap through `sp(theme, n)`; the shared layer contains no hardcoded colors.
+- **Ids pass through**: every IR node's `id` becomes `data-lf-id`, preserved in React / Vue too, so incremental updates can locate nodes.
+- **Text resolves once**: `LocalizedText` fields go through the shared `resolveText()` using the page's `i18n` table and the render-time locale. Renderers themselves never know about locales.
+- **Exhaustive switch**: an unknown `kind` throws (`const _exhaustive: never`); adding a node type forces a compile-time update.
 
-### 6.2 三个渲染器只负责序列化
+### 7.2 The three renderers only serialize
 
-| 渲染器 | 实现 | 对外接口 | 产物 |
+| Renderer | Implementation | Public API | Output |
 |:--|:--|:--|:--|
-| Web | [`renderer-web`](../packages/renderer-web/src/index.ts) | `renderNode` / `renderPage` / `renderDocument` | HTML 字符串 |
-| React | [`renderer-react`](../packages/renderer-react/src/index.ts) | `createNodeView(createElement?)` / `renderPage` / `renderToStaticMarkup` | React 元素 / HTML |
-| Vue | [`renderer-vue`](../packages/renderer-vue/src/index.ts) | `createNodeView(h?)` / `renderPage(h?)` / `renderToString` | Vue VNode / HTML |
+| Web | [`renderer-web`](../packages/renderer-web/src/index.ts) | `renderNode` / `renderPage` / `renderDocument` | HTML string |
+| React | [`renderer-react`](../packages/renderer-react/src/index.ts) | `createNodeView(createElement?, options?)` / `renderPage` / `renderToStaticMarkup` | React elements / HTML |
+| Vue | [`renderer-vue`](../packages/renderer-vue/src/index.ts) | `createNodeView(h?, options?)` / `renderPage` / `renderToString` | Vue VNodes / HTML |
 
-- React 渲染器把 kebab-case style 转成 camelCase，`createNodeView` 默认使用内置的、与 React 元素同形的 `createElement`；真实项目可注入 `React.createElement`。`renderToStaticMarkup()` 是零依赖字符串 SSR。
-- Vue 渲染器把渲染树交给 `h()`，默认 `h()` 产出 `{ type, props, children }` 普通对象；真实项目可注入 Vue 的 `h`。`renderToString()` 是最小 SSR 序列化器，用于测试。
-- Web 渲染器直接用 `serialize()` 把渲染树写成 HTML。
+- The React renderer converts kebab-case styles to camelCase; `createNodeView` uses a built-in `createElement` shaped like React's, and real projects can inject `React.createElement`. `renderToStaticMarkup()` is a zero-dependency string SSR.
+- The Vue renderer hands the render tree to `h()`; the default `h()` produces plain `{ type, props, children }` objects, and real projects can inject Vue's `h`. `renderToString()` is a minimal SSR serializer for tests.
+- The Web renderer serializes the render tree directly to HTML with `serialize()`.
 
-**一致性是可测试的**：三个渲染器消费同一份 IR，输出的元素数、`data-lf-id` 序列、甚至 HTML 文本必须完全相同（见 `tests/renderers.test.ts`）。这正是 ABI 的价值——渲染器之间互不感知，IR 与渲染树是它们唯一的共同语言。
+**Consistency is testable**: all three renderers consume the same IR and produce identical element counts, `data-lf-id` sequences, and even HTML text (see `tests/renderers.test.ts` and `tests/i18n.test.ts`). That is the value of the ABI — renderers do not know about each other; the IR and the render tree are their only shared language.
 
-### 6.3 安全与业务边界
+### 7.3 Safety and business boundaries
 
-- **XSS 安全**：所有文本与属性值经共享的 `escapeHtml()` 转义（`& < > "`）。
-- **零业务**：渲染器不认识「收入」「用户」这些词，只认识 `statGrid` / `list` / `button`；业务语义全部留在 IR 里。
+- **XSS safety**: all text and attribute values pass through the shared `escapeHtml()` (`& < > "`).
+- **Zero business logic**: renderers do not know the words "revenue" or "users"; they only know `statGrid` / `list` / `button`. All business semantics stay in the IR.
 
 ---
 
-## 7. 端到端数据流
+## 8. End-to-end data flow
 
-以 `node demo/run.ts` 为例（[`demo/run.ts`](../demo/run.ts)）：
+Using `node demo/run.ts` as an example ([`demo/run.ts`](../demo/run.ts)):
 
 ```
-demo/backend/pages/dashboard.ts   ← 后端页面逻辑（只写逻辑，不写 UI）
-        │  dashboard() → PageDefinition
+demo/backend/pages/dashboard.ts   ← backend page logic (logic only, no UI)
+        │  dashboard() → PageDefinition (with en / zh-CN message tables)
         ▼
-compile(page)                     ← 规范化 + 确定性稳定 id + 装载令牌
-        │  → CompiledPage { spec, theme, nodeCount }
-        ├──────────────► demo/web/page.ir.json    （IR 审计快照）
+compile(page)                     ← normalize + deterministic stable ids + tokens + i18n validation
+        │  → CompiledPage { irVersion, spec, theme, nodeCount, i18n }
+        ├──────────────► demo/web/page.ir.json    （IR audit snapshot, language-neutral）
         │
-        ├─ buildPage() ─► 渲染树（renderer-shared，一次遍历）
+        ├─ buildPage(page, { locale }) ─► render tree (renderer-shared, one traversal)
         │        │
         │        ├─ renderer-web  ─► demo/web/preview.html
-        │        ├─ renderer-react ─► demo/web/react/preview.html   (+ App.ts 组件源码)
-        │        └─ renderer-vue  ─► demo/web/vue/preview.html     (+ App.ts 组件源码)
+        │        ├─ renderer-react ─► demo/web/react/preview.html   (+ App.ts component source)
+        │        └─ renderer-vue  ─► demo/web/vue/preview.html     (+ App.ts component source)
+        │
+        └─ repeat for locale zh-CN ─► demo/web/zh-CN/…
         ▼
-   parity 校验：三个渲染器的节点数与 data-lf-id 序列必须一致
+   parity check: for each locale, node counts and data-lf-id sequences must match across renderers;
+                 across locales, node counts must be identical.
 ```
 
-示例页面编译结果：`route = dashboard`，`theme = brand`，`nodes = 10`。把 `dashboard.ts` 里的 `theme: 'brand'` 改成 `'light'` / `'dark'` / `'neon'` 并重跑，IR 结构不变、视觉焕然一新 —— 这正是令牌与结构解耦的直接体现。
+For the example page: `route = dashboard`, `theme = brand`, `nodes = 10`, `locales = en (default) · zh-CN`. Change `theme: 'brand'` in `dashboard.ts` to `'light'` / `'dark'` / `'neon'` and rerun: the IR structure is unchanged and the visuals are completely different — a direct demonstration of structure/token decoupling. Change `--locale` and the text changes while the structure and ids stay identical — a direct demonstration of IR/language decoupling.
 
-`linkerframe` CLI 复用同一链路：`build` 输出 IR JSON；`render --to web|react|vue` 分别输出 HTML 或可运行的组件源码（见 [`packages/cli/src/index.ts`](../packages/cli/src/index.ts)）。
+The `linkerframe` CLI reuses the same pipeline: `build` emits IR JSON; `render --to web|react|vue [--locale <tag>]` emits HTML or runnable component sources (see [`packages/cli/src/index.ts`](../packages/cli/src/index.ts)).
 
 ---
 
-## 8. 设计决策与权衡
+## 9. Design decisions and trade-offs
 
-| 决策 | 选择 | 理由 / 权衡 |
+| Decision | Choice | Rationale / trade-off |
 |:--|:--|:--|
-| IR 形态 | 声明式 JSON 树 | 可校验、可 patch、可跨语言序列化；代价是表达力受限于词汇表 |
-| 令牌归属 | 后端一等公民 | 保证多端一致、换后端不漂移；代价是后端需理解设计语义 |
-| 节点 id | 编译期稳定分配 | 支撑增量更新与远程热更新；依赖「结构稳定」这一约束 |
-| 渲染器契约 | 穷尽 switch + `never` 兜底 | 编译期强制覆盖所有节点类型，杜绝静默漏渲染 |
-| Demo 运行时 | Node 24 原生执行 TS | 零构建、零依赖即可跑通全链路，降低上手门槛 |
-| 文本输出 | 全量 `esc()` 转义 | 在渲染边界杜绝 XSS，业务侧无需关心 |
+| IR shape | Declarative JSON tree | Validatable, patchable, cross-language serializable; the cost is expressiveness limited by the vocabulary |
+| Token ownership | Backend first-class citizen | Guarantees cross-target consistency and no drift when backends change; the cost is that the backend must understand design semantics |
+| Node ids | Stable, assigned at compile time | Enables incremental updates and remote hot updates; depends on the "stable structure" constraint |
+| Renderer contract | Exhaustive switch + `never` fallback | Forces compile-time coverage of every node type, preventing silent missing renders |
+| i18n storage | Keys + message tables in the IR; resolution at render time | One IR renders in any language; the cost is that missing keys must be handled explicitly |
+| Demo runtime | Native TypeScript on Node 24 | Zero build, zero dependencies for the whole pipeline; lowers the barrier to entry |
+| Text output | Full `esc()` escaping | Eliminates XSS at the rendering boundary; business code does not need to care |
 
-**已知边界（诚实声明）**：
+**Known boundaries (stated honestly)**:
 
-- **表达力天花板**：IR 是封闭词汇表，复杂自定义交互需要扩展节点类型或提供「逃生舱」。
-- **多端一致性 ≠ 像素级像素级相等**：不同平台的字体度量、系统控件存在天然差异，LinkerFrame 保证的是**令牌与布局语义一致**，而非逐像素相同。
-- **性能**：结构化 IR 的遍历渲染需要合理的 diff / 缓存策略，超大页面是后续优化重点。
+- **Expressiveness ceiling**: the IR is a closed vocabulary; complex custom interactions require extending node types or providing an escape hatch.
+- **Cross-target consistency ≠ pixel-perfect equality**: font metrics and system controls differ by platform. LinkerFrame guarantees **consistent tokens and layout semantics**, not identical pixels.
+- **Performance**: traversing structured IR needs sensible diff / caching strategies; very large pages are a future optimization target.
+- **i18n runtime cost**: text is resolved per render. This is negligible today; caching the resolved tree per locale is the obvious next step.
 
 ---
 
-## 9. 路线图
+## 10. Roadmap
 
-- [x] Page Spec (IR) 类型系统 + 稳定 id
-- [x] Compiler（规范化 / 校验 / 令牌装载）
-- [x] Token Engine（四套主题）
-- [x] Web 渲染器 + 可跑 Demo
-- [ ] React / Vue 渲染器适配层
-- [ ] Flutter / SwiftUI 渲染器
-- [ ] Go / Rust 后端 SDK（产出同一 IR）
-- [ ] CLI（`linkerframe render --to <target>`）
-- [ ] 远程 patch / SDUI 热更新
+- [x] Page Spec (IR) type system + stable ids
+- [x] Compiler (normalization / validation / token loading / i18n validation)
+- [x] Token Engine (four themes)
+- [x] Web renderer + runnable demo
+- [x] React / Vue renderer adapters
+- [x] CLI (`linkerframe build` / `render --to <target>` / `--locale`)
+- [x] Framework-level i18n (render-time locale resolution)
+- [ ] Flutter / SwiftUI renderers — **not implemented**
+- [ ] Go / Rust backend SDKs (emitting the same IR)
+- [ ] Remote patches / SDUI hot updates
 
 ---
 
