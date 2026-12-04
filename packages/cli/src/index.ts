@@ -7,7 +7,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { CompiledPage } from '../../core/src/index.ts';
 import { compile, VERSION } from '../../core/src/index.ts';
 import { renderDocument } from '../../renderer-web/src/index.ts';
@@ -89,6 +89,9 @@ function repoRoot(): string {
 
 function importPath(fromDir: string, target: string): string {
   const rel = relative(fromDir, target).split(sep).join('/');
+  // 产物在仓库外（如 --out /tmp/…）时，相对路径会跨过 macOS 的 /tmp → /private/tmp
+  // 软链并解析到错误位置；改用绝对 file URL，保证生成文件仍可直接 `node` 运行。
+  if (rel.startsWith('..')) return pathToFileURL(target).href;
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 

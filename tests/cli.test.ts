@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -90,6 +91,20 @@ test('render --to vue 生成可运行组件源码，且运行后产出 SSR HTML'
     assert.match(source, /renderToString/);
 
     const executed = spawnSync(process.execPath, [out], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(executed.status, 0, executed.stderr);
+    assert.match(executed.stdout, /data-lf-route="dashboard"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('render --to react 写到仓库外（系统临时目录）后仍可直接执行', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'linkerframe-cli-'));
+  try {
+    const out = join(dir, 'App.ts');
+    const result = run(['render', '--to', 'react', PAGE, '--out', out]);
+    assert.equal(result.status, 0);
+    const executed = spawnSync(process.execPath, [out], { cwd: dir, encoding: 'utf8' });
     assert.equal(executed.status, 0, executed.stderr);
     assert.match(executed.stdout, /data-lf-route="dashboard"/);
   } finally {
