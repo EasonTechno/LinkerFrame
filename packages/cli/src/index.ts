@@ -8,8 +8,15 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { CompiledPage } from '../../core/src/index.ts';
-import { compile, VERSION } from '../../core/src/index.ts';
+import type { CompiledPage, Diagnostic } from '../../core/src/index.ts';
+import {
+  checkContrast,
+  compile,
+  DiagnosticCodes,
+  DiagnosticError,
+  formatDiagnostic,
+  VERSION,
+} from '../../core/src/index.ts';
 import { renderDocument } from '../../renderer-web/src/index.ts';
 import { emitReactSource, emitVueSource } from './emit.ts';
 import { loadPageDefinition } from './load.ts';
@@ -45,6 +52,8 @@ const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 U
   --out 可给文件名，也可给目录（自动写入 preview.html / App.ts）。
   --locale 选择渲染语言（如 en / zh-CN）；缺省取页面 i18n.defaultLocale，
            页面没有 i18n 时使用 en。未知 locale 会报错并列出可用语言。
+  --format human|json  诊断输出格式，默认 human；json 时输出 { ok, diagnostics, … }。
+           编译错误会一次聚合全部诊断（稳定错误码如 LF1001 / LF2001）。
   省略 --out 时产物打印到标准输出，便于管道组合。
   page-file 需导出 PageDefinition：default / page（对象，或返回对象的零参函数）。
 `;
@@ -161,6 +170,41 @@ function toIrJson(page: CompiledPage): string {
   );
 }
 
+type OutputFormat = 'human' | 'json';
+
+/** 统一错误出口：human 打印聚合文案，json 输出 { ok:false, diagnostics } */
+function emitError(err: unknown, format: OutputFormat, io: CliIO): number {
+  const diagnostics: Diagnostic[] =
+    err instanceof DiagnosticError
+      ? [...err.diagnostics]
+      : [
+          {
+            code: DiagnosticCodes.PAGE_LOAD_FAILED,
+            severity: 'error',
+            path: 'pageFile',
+            message: err instanceof Error ? err.message : String(err),
+          },
+        ];
+
+  if (format === 'json') {
+    io.stderr(`${JSON.stringify({ ok: false, diagnostics }, null, 2)}\n`);
+  } else {
+    const message = err instanceof Error ? err.message : String(err);
+    io.stderr(`❌ ${message}\n`);
+  }
+  return 1;
+}
+
+/** 对比度不足只在 human 模式提示；json 模式随 diagnostics 一起返回 */
+function writeContrastWarnings(
+  diagnostics: readonly Diagnostic[],
+  format: OutputFormat,
+  io: CliIO,
+): void {
+  if (format === 'json') return;
+  for (const item of diagnostics) io.stderr(`⚠️  ${formatDiagnostic(item)}\n`);
+}
+
 export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Promise<number> {
   const io = makeIO(partialIO);
 
@@ -206,6 +250,18 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     return 2;
   }
 
+  const formatFlag = flags.format;
+  let format: OutputFormat = 'human';
+  if (formatFlag !== undefined) {
+    if (formatFlag !== 'human' && formatFlag !== 'json') {
+      io.stderr(
+        `❌ --format 必须是 human | json 之一，收到：${typeof formatFlag === 'string' ? formatFlag : '（缺失）'}\n`,
+      );
+      return 2;
+    }
+    format = formatFlag;
+  }
+
   try {
     const definition = await loadPageDefinition(resolve(io.cwd ?? process.cwd(), pageFile));
     const page = compile(definition);
@@ -221,14 +277,28 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
       locale = localeFlag;
     }
 
+    // 对比度只作为 warning 诊断暴露，绝不阻塞编译/渲染。
+    const contrast = checkContrast(page.theme, { level: 'AA' });
+
     if (command === 'build') {
       const json = toIrJson(page);
+      if (format === 'json') {
+        const payload: Record<string, unknown> = {
+          ok: true,
+          ir: JSON.parse(json) as unknown,
+          diagnostics: contrast,
+        };
+        if (outFlag) payload.out = writeOut(outFlag, `${page.route}.ir.json`, json);
+        io.stdout(`${JSON.stringify(payload, null, 2)}\n`);
+        return 0;
+      }
       if (outFlag) {
         const file = writeOut(outFlag, `${page.route}.ir.json`, json);
         io.stdout(`✅ IR 已写入 ${file}（${page.nodeCount} 个节点）\n`);
       } else {
         io.stdout(json + '\n');
       }
+      writeContrastWarnings(contrast, format, io);
       return 0;
     }
 
@@ -239,6 +309,20 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
         : resolve(outFlag)
       : (io.cwd ?? process.cwd());
     const artifact = renderTarget(page, target as Target, outDir, locale);
+    if (format === 'json') {
+      const payload: Record<string, unknown> = {
+        ok: true,
+        target,
+        diagnostics: contrast,
+      };
+      if (outFlag) {
+        payload.out = writeOut(outFlag, artifact.name, artifact.content);
+      } else {
+        payload.content = artifact.content;
+      }
+      io.stdout(`${JSON.stringify(payload, null, 2)}\n`);
+      return 0;
+    }
     if (outFlag) {
       const file = writeOut(outFlag, artifact.name, artifact.content);
       io.stdout(
@@ -249,10 +333,9 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     } else {
       io.stdout(artifact.content);
     }
+    writeContrastWarnings(contrast, format, io);
     return 0;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    io.stderr(`❌ ${message}\n`);
-    return 1;
+    return emitError(err, format, io);
   }
 }

@@ -172,6 +172,91 @@ Flutter / SwiftUI 渲染器尚未实现，不在当前能力范围内。
 
 ---
 
+## ✦ 稳定契约：IR Schema、Diagnostics、DTCG 令牌
+
+IR 与令牌不是实现细节，而是**可依赖的契约**：有版本、可校验、可机器读取。
+
+### IR JSON Schema 与版本迁移
+
+`packages/core/schema/ir.schema.json` 是 JSON Schema 2020-12，由 `IRArtifact`（`packages/core/src/ir.ts`）及其引用的 TypeScript 类型**单一来源生成**，绝不手抄。`npm run schema` 用 TypeScript 类型检查器把接口、联合、交叉与递归的 `UINode` 自动转成 `$defs`；`validateIR()` 运行时使用同一份生成结果。
+
+```ts
+import { validateIR, migrateIR, IR_VERSION } from '@linkerframe/core';
+
+const result = validateIR(ir);        // { ok, diagnostics }，不抛错
+if (!result.ok) console.error(result.diagnostics);
+
+const current = migrateIR(legacyIr);  // 缺 irVersion 的历史产物 v0 → v1
+```
+
+- 每个编译产物都携带 `IR_VERSION`。
+- `migrateIR()` 按序应用迁移；高于当前版本时抛 `IRMigrationError`，带稳定错误码（LF3103）与 `supportedVersions`。
+- schema 随 `@linkerframe/core` 发布包一起分发。
+
+### Diagnostics
+
+编译器、schema 校验、DTCG 与对比度检查共用同一种结构：
+
+```ts
+interface Diagnostic {
+  code: string;        // 稳定错误码，如 LF2001
+  severity: 'error' | 'warning' | 'info';
+  path: string;        // 节点路径，如 dashboard.children[0].title
+  message: string;
+}
+```
+
+编译会**一次聚合所有问题**后抛错（`CompileError.diagnostics`）。CLI 默认输出人类可读文本，加 `--format json` 输出机器可读 JSON。
+
+| 错误码 | 含义 |
+|:--|:--|
+| `LF1001` | 缺少 `page.root` |
+| `LF1002` | 根节点不是 `screen` |
+| `LF1003` | `i18n.defaultLocale` 不在 `locales` 中 |
+| `LF1004` | 未知节点 `kind` |
+| `LF1005` | 文本字段既不是字符串也不是 `{ t: key }` |
+| `LF2001` | 未知 i18n key |
+| `LF2002` | 使用 `{ t: key }` 但未定义 i18n 表 |
+| `LF3001`–`LF3005` | schema：必填 / 类型 / 枚举 / 额外字段 / anyOf |
+| `LF3101`–`LF3103` | IR 版本非法 / 过旧 / 过新 |
+| `LF4001` | 对比度不足（仅 warning，不阻塞） |
+| `LF5001`–`LF5006` | DTCG：alias 循环 / 未知 alias / 非法值 / 缺令牌 / 未知 extends / 非法文档 |
+| `LF9001` | CLI 页面加载失败 |
+
+```bash
+$ linkerframe build page.ts --format json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "LF2001", "severity": "error", "path": "dashboard.children[0].title", "message": "…" }
+  ]
+}
+```
+
+### DTCG 令牌、alias 与对比度
+
+```ts
+import { exportDTCG, importDTCG, checkContrast, contrastRatio } from '@linkerframe/core';
+
+const doc = exportDTCG(theme);      // W3C DTCG：$value / $type，支持组嵌套
+const back = importDTCG(doc);       // 往返等价（含主题名）
+
+const custom = importDTCG({         // extends 继承 + 覆盖
+  $extensions: { 'com.linkerframe.theme': { name: 'custom', extends: 'light' } },
+  color: {
+    brand: { $value: '{color.scale.500}' },
+    scale: { 500: { $value: '#4F46E5' } },
+  },
+});
+
+contrastRatio('#000000', '#FFFFFF');                   // 21
+const issues = checkContrast(custom, { level: 'AA' }); // Diagnostic[]（LF4001，warning）
+```
+
+alias 采用整值引用（`{color.brand.500}`），递归解析并检测循环（`LF5001`）与未知目标（`LF5002`）。`checkContrast()` 把不足的语义组合（token + 比值）作为 **warning** 暴露，编译与渲染照常成功。
+
+---
+
 ## ✦ 从 npm 安装与使用
 
 发布包自带构建好的 ESM（`dist/*.js`）与类型声明（`dist/*.d.ts`），CLI 与所有渲染器在 **Node 20+** 上无需 TypeScript loader 即可运行；仓库本身仍用 Node 24 原生执行 TS。
@@ -206,7 +291,7 @@ npx linkerframe build page.ts
 npm ci              # 安装锁定版本的工具链（TypeScript / Biome / Changesets）
 npm run typecheck   # tsc --noEmit
 npm run lint        # biome check
-npm test            # node --test（42 条）
+npm test            # node --test（67 条）
 npm run build       # 每个包 → dist/*.js + dist/*.d.ts
 npm run format      # biome format --write
 node demo/run.ts    # 直接跑源码，无需构建
@@ -323,7 +408,9 @@ LinkerFrame/
 │   ├── core/                 # @linkerframe/core —— IR · Compiler · Token Engine
 │   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
 │   │   ├── tsconfig.json
-│   │   └── src/{spec,compile,tokens,index}.ts
+│   │   ├── schema/ir.schema.json     # 由类型源生成
+│   │   ├── scripts/generate-schema.mjs
+│   │   └── src/{spec,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
 │   ├── renderer-shared/      # @linkerframe/renderer-shared
 │   ├── renderer-web/         # @linkerframe/renderer-web
 │   ├── renderer-react/       # @linkerframe/renderer-react
@@ -358,6 +445,9 @@ LinkerFrame/
 - [x] 框架级多语言（`{ t: 'key' }` 引用、渲染期 locale 解析、`--locale`）
 - [x] 可安装 npm 包（workspaces、`dist/*.js` + `dist/*.d.ts`）与 CI（`test` + `pack-install`）
 - [x] Changesets 发布流程（发布需要 npm token）
+- [x] IR JSON Schema（生成式）+ `validateIR` / `migrateIR`
+- [x] 聚合诊断与稳定错误码 + CLI `--format json`
+- [x] DTCG 导入导出、alias、主题 `extends`、对比度检查
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**，Roadmap 待办
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

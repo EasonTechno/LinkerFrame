@@ -20,7 +20,9 @@
     "test": "node --test",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "changeset publish"
+    "release": "changeset publish",
+    "schema": "node packages/core/scripts/generate-schema.mjs",
+    "schema:check": "node packages/core/scripts/generate-schema.mjs --check"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

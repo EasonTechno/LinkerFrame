@@ -172,6 +172,91 @@ Swap the backend or the renderer, and the visual semantics still don't drift —
 
 ---
 
+## ✦ Stable contracts: IR schema, diagnostics, DTCG tokens
+
+The IR and the token set are contracts, not implementation details. They are versioned, validated, and machine-readable.
+
+### IR JSON Schema and migration
+
+`packages/core/schema/ir.schema.json` is a JSON Schema 2020-12 **generated from the TypeScript type graph** rooted at `IRArtifact` (`packages/core/src/ir.ts`). It is never hand-copied: `npm run schema` uses the TypeScript checker to turn interfaces, unions, intersections and the recursive `UINode` into `$defs`. The same generated schema is embedded in `validateIR()`.
+
+```ts
+import { validateIR, migrateIR, IR_VERSION } from '@linkerframe/core';
+
+const result = validateIR(ir);        // { ok, diagnostics } — never throws
+if (!result.ok) console.error(result.diagnostics);
+
+const current = migrateIR(legacyIr);  // missing irVersion = legacy v0 → v1
+```
+
+- `IR_VERSION` is carried by every compiled artifact.
+- `migrateIR()` applies ordered migrations. An unsupported newer version throws `IRMigrationError` with a stable `code` (LF3103) and `supportedVersions`.
+- The schema is shipped inside the published `@linkerframe/core` package.
+
+### Diagnostics
+
+Every compiler, schema, DTCG and contrast problem uses the same shape:
+
+```ts
+interface Diagnostic {
+  code: string;        // stable, e.g. LF2001
+  severity: 'error' | 'warning' | 'info';
+  path: string;        // node path, e.g. dashboard.children[0].title
+  message: string;
+}
+```
+
+Compilation **aggregates every problem** and throws once (`CompileError.diagnostics`). The CLI prints human-readable text by default and machine-readable JSON with `--format json`.
+
+| Code | Meaning |
+|:--|:--|
+| `LF1001` | missing `page.root` |
+| `LF1002` | root node is not `screen` |
+| `LF1003` | `i18n.defaultLocale` is not in `locales` |
+| `LF1004` | unknown node `kind` |
+| `LF1005` | text field is neither a string nor `{ t: key }` |
+| `LF2001` | unknown i18n key |
+| `LF2002` | `{ t: key }` used without an i18n table |
+| `LF3001`–`LF3005` | schema: required / type / enum / additional property / anyOf |
+| `LF3101`–`LF3103` | IR version invalid / too old / too new |
+| `LF4001` | contrast below target (warning only, never blocks) |
+| `LF5001`–`LF5006` | DTCG: alias cycle / unknown alias / invalid value / missing token / unknown extends / invalid document |
+| `LF9001` | CLI page load failure |
+
+```bash
+$ linkerframe build page.ts --format json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "LF2001", "severity": "error", "path": "dashboard.children[0].title", "message": "…" }
+  ]
+}
+```
+
+### DTCG tokens, aliases and contrast
+
+```ts
+import { exportDTCG, importDTCG, checkContrast, contrastRatio } from '@linkerframe/core';
+
+const doc = exportDTCG(theme);      // W3C DTCG: $value / $type, nested groups
+const back = importDTCG(doc);       // round-trips exactly (including theme name)
+
+const custom = importDTCG({         // extends + override
+  $extensions: { 'com.linkerframe.theme': { name: 'custom', extends: 'light' } },
+  color: {
+    brand: { $value: '{color.scale.500}' },
+    scale: { 500: { $value: '#4F46E5' } },
+  },
+});
+
+contrastRatio('#000000', '#FFFFFF');                   // 21
+const issues = checkContrast(custom, { level: 'AA' }); // Diagnostic[] (LF4001, warning)
+```
+
+Aliases use whole-value references (`{color.brand.500}`), resolve recursively, and detect cycles (`LF5001`) and unknown targets (`LF5002`). `checkContrast()` reports insufficient semantic pairs (token + ratio) as **warnings**; compilation and rendering still succeed.
+
+---
+
 ## ✦ Install and use from npm
 
 The published packages ship prebuilt ESM (`dist/*.js`) plus type declarations (`dist/*.d.ts`), so the CLI and every renderer run on **Node 20+** without a TypeScript loader. The repository itself still runs TypeScript natively on Node 24.
@@ -206,7 +291,7 @@ npx linkerframe build page.ts
 npm ci              # install the pinned toolchain (TypeScript, Biome, Changesets)
 npm run typecheck   # tsc --noEmit
 npm run lint        # biome check
-npm test            # node --test (42 tests)
+npm test            # node --test (67 tests)
 npm run build       # every package → dist/*.js + dist/*.d.ts
 npm run format      # biome format --write
 node demo/run.ts    # run sources directly, no build step
@@ -322,7 +407,9 @@ LinkerFrame/
 │   ├── core/                 # @linkerframe/core — IR · Compiler · Token Engine
 │   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
 │   │   ├── tsconfig.json
-│   │   └── src/{spec,compile,tokens,index}.ts
+│   │   ├── schema/ir.schema.json     # generated from the type source
+│   │   ├── scripts/generate-schema.mjs
+│   │   └── src/{spec,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
 │   ├── renderer-shared/      # @linkerframe/renderer-shared
 │   ├── renderer-web/         # @linkerframe/renderer-web
 │   ├── renderer-react/       # @linkerframe/renderer-react
@@ -357,6 +444,9 @@ LinkerFrame/
 - [x] Framework-level i18n (`{ t: 'key' }` refs, render-time locale resolution, `--locale`)
 - [x] Installable npm packages (workspaces, `dist/*.js` + `dist/*.d.ts`) and CI (`test` + `pack-install`)
 - [x] Changesets release workflow (publishing requires an npm token)
+- [x] IR JSON Schema (generated) + `validateIR` / `migrateIR`
+- [x] Aggregated diagnostics with stable codes + CLI `--format json`
+- [x] DTCG import/export, aliases, theme `extends`, contrast checks
 - [ ] Flutter / SwiftUI renderers — **not implemented**, roadmap item
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates

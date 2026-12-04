@@ -359,7 +359,37 @@ compile(page)                     ← 规范化 + 确定性稳定 id + 令牌 + 
 
 ---
 
-## 10. 路线图
+## 10. 契约与版本
+
+IR 与令牌是可依赖的契约：每个产物携带版本，每类失败都是类型化诊断，schema 由类型源生成而非手工维护。
+
+### 10.1 生成的 JSON Schema
+
+`packages/core/schema/ir.schema.json` 是 JSON Schema 2020-12，由 `packages/core/scripts/generate-schema.mjs` 生成。根类型是 `IRArtifact`（`packages/core/src/ir.ts`）；脚本使用 TypeScript 类型检查器，因此导入类型（`ThemeTokens`、`I18nConfig`）、联合（`LocalizedText`、`Tone`）、交叉（`NodeBase & {…}`）以及递归的 `UINode` 都会自动转成 `$defs`/`$ref`。同一份 schema 还输出为 `src/ir-schema.generated.ts`，供 `validateIR()` 运行时解释 —— 设计时与运行时只有一个真相源。
+
+`validateIR(ir)` 返回 `{ ok, diagnostics }`，从不抛错；`npm run schema:check` 在提交的 schema 过期时失败。
+
+### 10.2 版本与迁移
+
+`IR_VERSION`（当前为 `1`）会写进每个编译产物。`migrateIR(ir)` 按注册表顺序执行迁移：
+
+- 缺少 `irVersion` 的产物视为历史 v0，升级到 v1；
+- 过旧且没有迁移路径 → `IRMigrationError` / `LF3102`；
+- 高于当前支持的版本 → `IRMigrationError` / `LF3103`，错误携带 `supportedVersions`。
+
+迁移结果会再次校验，因此迁移不可能悄悄产出非法 IR。
+
+### 10.3 把诊断作为错误契约
+
+`Diagnostic { code, severity, path, message }` 由编译器、schema 校验、DTCG 导入与对比度检查共用。`code` 是稳定 API；`path` 指向节点（如 `dashboard.children[0].title`），而不是日志行。编译器收集全部错误后一次性抛出 `CompileError`；CLI 默认打印可读文本，`--format json` 输出 JSON。对比度不足是 `warning`，永不阻塞编译。
+
+### 10.4 DTCG 与可访问性
+
+`importDTCG()` / `exportDTCG()` 实现 W3C DTCG 结构（`$value`、`$type`、组嵌套、`$description`、`$extensions`）。alias 是整值引用，递归解析并检测循环。`$extensions["com.linkerframe.theme"]` 携带 `name` 与 `extends`，因此 DTCG 文档可继承内置主题、只覆盖变化部分。`contrastRatio()` / `checkContrast()` 使用 WCAG 2.x 公式（黑白 = 21:1），并把不足的语义组合暴露为 `LF4001` warning。
+
+---
+
+## 11. 路线图
 
 - [x] Page Spec (IR) 类型系统 + 稳定 id
 - [x] Compiler（规范化 / 校验 / 令牌装载 / i18n 校验）
@@ -370,6 +400,9 @@ compile(page)                     ← 规范化 + 确定性稳定 id + 令牌 + 
 - [x] 框架级 i18n（渲染期 locale 解析）
 - [x] 可安装 npm 包（workspaces、`dist/*.js` + `dist/*.d.ts`）与 CI（`test` + `pack-install`）
 - [x] Changesets 发布流程（发布需要 npm token）
+- [x] IR JSON Schema（生成式）+ `validateIR` / `migrateIR`
+- [x] 聚合诊断与稳定错误码 + CLI `--format json`
+- [x] DTCG 导入导出、alias、主题 `extends`、对比度检查
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

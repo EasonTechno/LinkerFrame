@@ -17,10 +17,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json"
+    "build": "tsc -b tsconfig.json",
+    "schema": "node scripts/generate-schema.mjs"
   },
   "repository": {
     "type": "git",
