@@ -4,7 +4,7 @@
 
 # LinkerFrame · 架构与设计决策
 
-**写一次后端页面逻辑，编译出 React · Vue · Flutter 多端 UI。设计令牌永不丢失。**
+**写一次后端页面逻辑，编译出 React · Vue 多端 UI。设计令牌永不丢失。**（Flutter / SwiftUI 为路线图目标，当前未实现）
 
 </div>
 
@@ -154,23 +154,55 @@ sp(theme, 4)                 // 间距倍数 → "16px"
 
 ---
 
-## 6. Renderer ABI：IR → 真实 UI
+## 6. Renderer ABI：IR → 渲染树 → 目标格式
 
-「渲染器」是一个把 `(IR, ThemeTokens)` 变成真实 UI 的适配器。当前仓库里有一个完整实现：[`packages/renderer-web/src/index.ts`](../packages/renderer-web/src/index.ts)，它输出 HTML 字符串：
+「渲染器」是一个把 `(IR, ThemeTokens)` 变成真实 UI 的适配器。为了避免三个渲染器各写一遍遍历与样式计算，ABI 拆成两层：
 
-```ts
-renderNode(node, theme)              // 单个节点 → HTML
-renderPage(compiledPage)             // 整页 → HTML 片段
-renderDocument(compiledPage, title)  // 整页 → 可独立打开的 HTML 文档
+```
+IR 节点 ──renderer-shared──► 渲染树 RElement ──各渲染器──► HTML / React Element / Vue VNode
 ```
 
-实现要点：
+### 6.1 共享层：IR → 渲染树
 
-- **穷尽 switch**：`renderNode` 对 `UINode` 的每个 `kind` 分支处理，默认分支用 `const _exhaustive: never` 兜底 —— 新增节点类型时 TypeScript 会强制你补全渲染，避免静默漏渲染。
-- **XSS 安全**：所有文本经 `esc()` 转义（`& < > "`），杜绝注入。
-- **零业务**：渲染器不认识「收入」「用户」这些词，它只认识 `statGrid` / `list` / `button`。业务语义全部留在 IR 里。
+实现见 [`packages/renderer-shared/src/tree.ts`](../packages/renderer-shared/src/tree.ts)。它只做一次穷尽遍历，产出与框架无关的纯数据：
 
-**扩展到 React / Vue / Flutter / SwiftUI**：每个渲染器都是同一份 `renderNode` 的等价映射 —— 遍历 IR，按 `kind` 生成对应框架的组件树，色值一律从 `ThemeTokens` 取。渲染器之间互不感知，IR 是它们唯一的共同语言。
+```ts
+interface RElement {
+  tag: string;                        // 'div' | 'button' | 'span' …
+  attrs: Record<string, string>;      // data-lf-id / data-lf-action / data-lf-route …
+  style: Record<string, string>;      // 由 ThemeTokens 计算出的内联样式
+  children: (RElement | string)[];
+}
+
+buildElement(node: UINode, theme: ThemeTokens): RElement   // 单个节点
+buildPage(page: CompiledPage): RElement                    // 整页（含 route/theme 元信息）
+collectIds(tree: RElement): string[]                       // 测试 / 调试
+```
+
+不变式：
+
+- **颜色只来自语义**：所有色值经 `toneColor(theme, tone)` 解析，间距经 `sp(theme, n)`，共享层没有任何硬编码色值；
+- **id 原样透传**：每个 IR 节点的 `id` 写成 `data-lf-id`，React / Vue 同样保留，供增量更新定位；
+- **穷尽 switch**：未知 `kind` 直接抛错（`const _exhaustive: never`），新增节点类型时 TypeScript 编译期强制补全。
+
+### 6.2 三个渲染器只负责序列化
+
+| 渲染器 | 实现 | 对外接口 | 产物 |
+|:--|:--|:--|:--|
+| Web | [`renderer-web`](../packages/renderer-web/src/index.ts) | `renderNode` / `renderPage` / `renderDocument` | HTML 字符串 |
+| React | [`renderer-react`](../packages/renderer-react/src/index.ts) | `createNodeView(createElement?)` / `renderPage` / `renderToStaticMarkup` | React 元素 / HTML |
+| Vue | [`renderer-vue`](../packages/renderer-vue/src/index.ts) | `createNodeView(h?)` / `renderPage(h?)` / `renderToString` | Vue VNode / HTML |
+
+- React 渲染器把 kebab-case style 转成 camelCase，`createNodeView` 默认使用内置的、与 React 元素同形的 `createElement`；真实项目可注入 `React.createElement`。`renderToStaticMarkup()` 是零依赖字符串 SSR。
+- Vue 渲染器把渲染树交给 `h()`，默认 `h()` 产出 `{ type, props, children }` 普通对象；真实项目可注入 Vue 的 `h`。`renderToString()` 是最小 SSR 序列化器，用于测试。
+- Web 渲染器直接用 `serialize()` 把渲染树写成 HTML。
+
+**一致性是可测试的**：三个渲染器消费同一份 IR，输出的元素数、`data-lf-id` 序列、甚至 HTML 文本必须完全相同（见 `tests/renderers.test.ts`）。这正是 ABI 的价值——渲染器之间互不感知，IR 与渲染树是它们唯一的共同语言。
+
+### 6.3 安全与业务边界
+
+- **XSS 安全**：所有文本与属性值经共享的 `escapeHtml()` 转义（`& < > "`）。
+- **零业务**：渲染器不认识「收入」「用户」这些词，只认识 `statGrid` / `list` / `button`；业务语义全部留在 IR 里。
 
 ---
 
@@ -182,17 +214,22 @@ renderDocument(compiledPage, title)  // 整页 → 可独立打开的 HTML 文�
 demo/backend/pages/dashboard.ts   ← 后端页面逻辑（只写逻辑，不写 UI）
         │  dashboard() → PageDefinition
         ▼
-compile(page)                     ← 规范化 + 稳定 id + 装载令牌
+compile(page)                     ← 规范化 + 确定性稳定 id + 装载令牌
         │  → CompiledPage { spec, theme, nodeCount }
         ├──────────────► demo/web/page.ir.json    （IR 审计快照）
-        ▼
-renderDocument(compiledPage)      ← Web 渲染器
         │
+        ├─ buildPage() ─► 渲染树（renderer-shared，一次遍历）
+        │        │
+        │        ├─ renderer-web  ─► demo/web/preview.html
+        │        ├─ renderer-react ─► demo/web/react/preview.html   (+ App.ts 组件源码)
+        │        └─ renderer-vue  ─► demo/web/vue/preview.html     (+ App.ts 组件源码)
         ▼
-demo/web/preview.html             ← 完全由后端逻辑生成，前端零手写
+   parity 校验：三个渲染器的节点数与 data-lf-id 序列必须一致
 ```
 
 示例页面编译结果：`route = dashboard`，`theme = brand`，`nodes = 10`。把 `dashboard.ts` 里的 `theme: 'brand'` 改成 `'light'` / `'dark'` / `'neon'` 并重跑，IR 结构不变、视觉焕然一新 —— 这正是令牌与结构解耦的直接体现。
+
+`linkerframe` CLI 复用同一链路：`build` 输出 IR JSON；`render --to web|react|vue` 分别输出 HTML 或可运行的组件源码（见 [`packages/cli/src/index.ts`](../packages/cli/src/index.ts)）。
 
 ---
 

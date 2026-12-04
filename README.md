@@ -4,13 +4,13 @@
 
 <br/>
 
-**写一次后端页面逻辑，编译出 React · Vue · Flutter 多端 UI。设计令牌永不丢失，换后端如换插件。**
+**写一次后端页面逻辑，编译出 React · Vue 多端 UI。设计令牌永不丢失，换后端如换插件。**（Flutter / SwiftUI 仍在路线图，尚未实现）
 
 <p>
 <img alt="license" src="https://img.shields.io/badge/license-MIT-7C6CF6?style=flat-square&labelColor=0B1020" />
 <img alt="status" src="https://img.shields.io/badge/status-early--preview-F472B6?style=flat-square&labelColor=0B1020" />
 <img alt="ir" src="https://img.shields.io/badge/IR-language--neutral-22D3EE?style=flat-square&labelColor=0B1020" />
-<img alt="renderers" src="https://img.shields.io/badge/renderers-React%20%C2%B7%20Vue%20%C2%B7%20Flutter-818CF8?style=flat-square&labelColor=0B1020" />
+<img alt="renderers" src="https://img.shields.io/badge/renderers-React%20%C2%B7%20Vue-818CF8?style=flat-square&labelColor=0B1020" />
 </p>
 
 <p>
@@ -55,7 +55,7 @@ LinkerFrame 在两者之间插入一层**语言无关、渲染器无关的 IR（
 | **03** | **Page Spec · IR** | 语言无关 / 渲染器无关的页面描述，唯一可信来源 | 核心契约 |
 | **04** | **Token Engine** | DTCG 设计令牌，语义色 / 圆角 / 间距 / 字体 | ✅ 后端掌控 |
 | **05** | **Renderer ABI** | 渲染器适配接口，IR → 真实 UI | ✅ 换前端零成本 |
-| **06** | **Rendered UI** | React / Vue / Flutter / SwiftUI 的真实界面 | 任意扩展 |
+| **06** | **Rendered UI** | React / Vue 的真实界面（Flutter / SwiftUI 规划中） | 任意扩展 |
 
 ---
 
@@ -119,18 +119,22 @@ export function dashboard(data: DashboardData): PageDefinition {
   "kind": "screen",
   "title": "运营总览",
   "children": [
-    { "kind": "header", "title": "运营总览", "id": "dashboard.screen.1.header.2" },
-    { "kind": "card", "title": "核心指标", "id": "dashboard.screen.1.card.3",
+    { "kind": "header", "title": "运营总览", "id": "dashboard.screen.1.header.1" },
+    { "kind": "card", "title": "核心指标", "id": "dashboard.screen.1.card.2",
       "children": [{ "kind": "statGrid", "columns": 3, "items": [/* … */] }] }
   ]
 }
 ```
 
+```bash
+# ③ 渲染到任意端（同一份 IR + 同一套令牌）
+$ linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
+$ linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
+$ linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
 ```
-// ③ 渲染到任意端（同一份 IR + 同一套令牌）
-$ linkerframe render --to web      →  HTML / React / Vue
-$ linkerframe render --to flutter  →  Flutter Widget
-```
+
+三个渲染器共用同一套 IR→渲染树遍历，输出的节点数与 `data-lf-id` 完全一致；
+Flutter / SwiftUI 渲染器尚未实现，不在当前能力范围内。
 
 ---
 
@@ -151,8 +155,18 @@ $ linkerframe render --to flutter  →  Flutter Widget
 git clone https://github.com/<your-org>/LinkerFrame.git
 cd LinkerFrame
 
-# Node 24+ 原生执行 TS，无需构建
+# Node 24+ 原生执行 TS，零依赖、无需构建
 node demo/run.ts
+
+# 内置测试（node:test，28 项）
+npm test
+
+# CLI：想全局使用可先 npm link；否则直接 node bin/linkerframe.mjs
+linkerframe --help
+linkerframe build demo/backend/pages/dashboard.ts
+linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
+linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
+linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
 ```
 
 输出：
@@ -166,9 +180,14 @@ node demo/run.ts
   nodes     : 10
   IR        : demo/web/page.ir.json
   preview   : demo/web/preview.html
+  react     : demo/web/react/preview.html
+  vue       : demo/web/vue/preview.html
+  parity    : web 10 · react 10 · vue 10 → ids identical ✅
 ```
 
 打开 `demo/web/preview.html`，你会看到**完全由后端逻辑生成**的界面 —— 前端零手写。
+`demo/web/react/App.ts` 与 `demo/web/vue/App.ts` 是可直接 `node` 运行的组件源码（打印 SSR HTML），
+也可在真实 React / Vue 项目中注入框架自己的 `createElement` / `h` 使用。
 
 > 💡 想换主题？把后端逻辑里的 `theme: 'brand'` 改成 `'light'` / `'dark'` / `'neon'`，重跑即可。UI 结构不变，视觉焕然一新。
 
@@ -180,7 +199,7 @@ node demo/run.ts
 <tr><td width="140"><b>Page Spec (IR)</b></td><td>页面描述中间层。一棵声明式 UI 树，是「页面」的全部词汇表。语言无关、渲染器无关。</td></tr>
 <tr><td><b>Compiler</b></td><td>把后端页面逻辑规范化为 IR：补默认值、分配稳定 id、校验结构、装载令牌。</td></tr>
 <tr><td><b>Token Engine</b></td><td>设计令牌（DTCG 风格）解析与主题管理。语义色调 → 具体色值，渲染器永不碰硬编码。</td></tr>
-<tr><td><b>Renderer ABI</b></td><td>渲染器适配接口。任何前端（React/Vue/Flutter/SwiftUI）实现它即可消费同一份 IR。</td></tr>
+<tr><td><b>Renderer ABI</b></td><td>渲染器适配接口。当前已实现 Web / React / Vue 三个渲染器，共享同一份 IR→渲染树遍历；Flutter / SwiftUI 尚未实现。</td></tr>
 <tr><td><b>Stable id</b></td><td>编译期为每个节点分配稳定 id，支撑增量更新与远程 patch（SDUI 热更新）。</td></tr>
 </table>
 
@@ -210,13 +229,19 @@ LinkerFrame 站在三类成熟方案的**交集**，做它们各自没做全的�
 ```text
 LinkerFrame/
 ├── packages/
-│   ├── core/                 # IR 类型 · Compiler · Token Engine（可运行）
+│   ├── core/                 # IR 类型 · Compiler · Token Engine
 │   │   └── src/{spec,compile,tokens,index}.ts
-│   └── renderer-web/         # Web 渲染器：IR + 令牌 → HTML（可运行）
+│   ├── renderer-shared/      # 公共遍历：IR 节点 → 与框架无关的渲染树
+│   ├── renderer-web/         # Web 渲染器：渲染树 → HTML 字符串
+│   ├── renderer-react/       # React 渲染器：函数组件 + 字符串 SSR
+│   ├── renderer-vue/         # Vue 渲染器：h() 渲染函数 + 字符串 SSR
+│   └── cli/                  # CLI 逻辑：build / render / 参数解析
+├── bin/linkerframe.mjs       # 命令行入口（node 直接执行）
 ├── demo/
 │   ├── backend/pages/        # 后端页面逻辑示例（只写逻辑，不写 UI）
-│   ├── run.ts                # 一键：编译 → IR → 预览
-│   └── web/                  # 产物：page.ir.json · preview.html
+│   ├── run.ts                # 一键：编译 → IR → 三端预览 + 一致性校验
+│   └── web/                  # 产物：IR、三端 preview.html、react|vue 的 App.ts
+├── tests/                    # node:test：core / 三渲染器一致性 / CLI
 ├── assets/                   # README 图解（SVG）
 └── docs/ARCHITECTURE.md      # 架构与设计决策
 ```
@@ -225,14 +250,15 @@ LinkerFrame/
 
 ## ✦ Roadmap
 
-- [x] Page Spec (IR) 类型系统 + 稳定 id
+- [x] Page Spec (IR) 类型系统 + 确定性稳定 id
 - [x] Compiler（规范化 / 校验）
 - [x] Token Engine（多主题）
 - [x] Web 渲染器 + 可跑 Demo
-- [ ] React / Vue 渲染器适配层
-- [ ] Flutter / SwiftUI 渲染器
+- [x] React / Vue 渲染器适配层（共享 IR→渲染树遍历）
+- [x] CLI（`linkerframe build` / `linkerframe render --to web|react|vue`）
+- [x] Node 内置测试（`node --test`，覆盖 stable id / 令牌 / 三端一致性 / CLI）
+- [ ] Flutter / SwiftUI 渲染器 —— **未实现**，Roadmap 待办
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
-- [ ] CLI（`linkerframe render --to <target>`）
 - [ ] 远程 patch / SDUI 热更新
 
 ---
