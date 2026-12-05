@@ -71,12 +71,25 @@ declare module 'node:child_process' {
   export function spawnSync(
     command: string,
     args?: readonly string[],
-    options?: { cwd?: string; encoding?: 'utf8'; env?: Record<string, string | undefined> },
+    options?: {
+      cwd?: string;
+      encoding?: 'utf8';
+      env?: Record<string, string | undefined>;
+      timeout?: number;
+      maxBuffer?: number;
+    },
   ): SpawnSyncReturns;
 }
 
 declare module 'node:test' {
-  export default function test(name: string, fn: () => void | Promise<void>): void;
+  export interface TestContext {
+    skip(message?: string): void;
+  }
+
+  export default function test(
+    name: string,
+    fn: (context: TestContext) => void | Promise<void>,
+  ): void;
 }
 
 declare module 'node:assert/strict' {
@@ -119,7 +132,10 @@ declare const process: {
   argv: string[];
   execPath: string;
   exitCode?: number;
+  env: Record<string, string | undefined>;
+  platform: string;
   cwd(): string;
+  exit(code?: number): never;
   stdout: { write(text: string): boolean };
   stderr: { write(text: string): boolean };
 };

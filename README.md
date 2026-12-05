@@ -4,7 +4,7 @@
 
 <br/>
 
-**Write backend page logic once; compile it to React · Vue UIs. Design tokens never drift — swap backends like swapping a plugin.** (Flutter / SwiftUI are on the roadmap and **not implemented** yet.)
+**Write backend page logic once; compile it to React · Vue · Flutter UIs. Design tokens never drift — swap backends like swapping a plugin.** (Flutter ships as a code generator; SwiftUI is still on the roadmap.)
 
 <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -12,7 +12,7 @@
 <img alt="license" src="https://img.shields.io/badge/license-MIT-7C6CF6?style=flat-square&labelColor=0B1020" />
 <img alt="status" src="https://img.shields.io/badge/status-early--preview-F472B6?style=flat-square&labelColor=0B1020" />
 <img alt="ir" src="https://img.shields.io/badge/IR-language--neutral-22D3EE?style=flat-square&labelColor=0B1020" />
-<img alt="renderers" src="https://img.shields.io/badge/renderers-React%20%C2%B7%20Vue-818CF8?style=flat-square&labelColor=0B1020" />
+<img alt="renderers" src="https://img.shields.io/badge/renderers-React%20%C2%B7%20Vue%20%C2%B7%20Flutter-818CF8?style=flat-square&labelColor=0B1020" />
 </p>
 
 <p>
@@ -60,7 +60,7 @@ LinkerFrame inserts a **language-neutral, renderer-neutral IR (intermediate page
 | **03** | **Page Spec · IR** | Language-neutral / renderer-neutral page description, the single source of truth | Core contract |
 | **04** | **Token Engine** | DTCG design tokens: semantic color / radius / spacing / font | ✅ Backend-controlled |
 | **05** | **Renderer ABI** | Adapter interface from IR to real UI | ✅ Swap frontends at zero cost |
-| **06** | **Rendered UI** | The actual interface on React / Vue (Flutter / SwiftUI planned) | Extend freely |
+| **06** | **Rendered UI** | The actual interface on React / Vue / Flutter (SwiftUI planned) | Extend freely |
 
 ---
 
@@ -154,13 +154,16 @@ export function dashboard(data: DashboardData): PageDefinition {
 $ linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
 $ linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
 $ linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
+$ linkerframe render --to flutter demo/backend/pages/dashboard.ts --out demo/flutter
+$ linkerframe package --target android demo/backend/pages/dashboard.ts --out demo/android
+$ linkerframe package --target desktop demo/backend/pages/dashboard.ts --out demo/desktop
 
 # Pick a language at render time — the IR never changes
 $ linkerframe render --to web demo/backend/pages/dashboard.ts --locale zh-CN --out demo/web/zh-CN/preview.html
 ```
 
-All three renderers share the same IR→render-tree traversal; their node counts and `data-lf-id` values are identical. The same IR renders in English or Chinese depending on `--locale`.
-Flutter / SwiftUI renderers are **not implemented** and are outside the current scope.
+Web / React / Vue share the same IR→render-tree traversal; their node counts and `data-lf-id` values are identical. Flutter is a code generator: the same IR becomes a runnable Dart project with generated `ThemeData`, locale maps and a replaceable `LinkerHost`.
+Flutter is implemented as a **code generator**: `linkerframe render --to flutter` emits a runnable Dart/Flutter project (not a runtime interpreter). SwiftUI remains on the roadmap. See [`docs/FLUTTER.md`](docs/FLUTTER.md) for node coverage and packaging details.
 
 ---
 
@@ -412,16 +415,19 @@ npm install linkerframe
 npx linkerframe build page.ts
 npx linkerframe render --to react --locale zh-CN page.ts --out ./out
 npx linkerframe render --to web   --locale zh-CN page.ts --out ./out/preview.html
+npx linkerframe render --to flutter page.ts --out ./out/flutter
+npx linkerframe package --target android page.ts --out ./out/android
+npx linkerframe package --target desktop page.ts --out ./out/desktop
 npx linkerframe validate page.ts           # diagnostics only, no files written
 npx linkerframe dev page.ts --port 5173    # minimal preview server
 ```
 
-`--out` accepts a file or a directory (the CLI writes `preview.html` / `App.ts`). To verify the packed packages without a registry, build the tarballs in this repository and install them into an empty project:
+`--out` accepts a file or a directory (the CLI writes `preview.html` / `App.ts`). For Flutter it is a project directory; `package --target android` also needs the Flutter SDK and an Android toolchain. To verify the packed packages without a registry, build the tarballs in this repository and install them into an empty project:
 
 ```bash
 npm pack -w linkerframe -w @linkerframe/core -w @linkerframe/renderer-shared \
   -w @linkerframe/runtime -w @linkerframe/renderer-web \
-  -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
+  -w @linkerframe/renderer-react -w @linkerframe/renderer-vue -w @linkerframe/renderer-flutter \
   --pack-destination ./packs
 
 mkdir -p /tmp/consumer && cd /tmp/consumer
@@ -473,6 +479,9 @@ linkerframe build demo/backend/pages/dashboard.ts
 linkerframe render --to web   demo/backend/pages/dashboard.ts --out demo/web/preview.html
 linkerframe render --to react demo/backend/pages/dashboard.ts --out demo/web/react/App.ts
 linkerframe render --to vue   demo/backend/pages/dashboard.ts --out demo/web/vue/App.ts
+linkerframe render --to flutter demo/backend/pages/dashboard.ts --out demo/flutter
+linkerframe package --target android demo/backend/pages/dashboard.ts --out demo/android
+linkerframe package --target desktop demo/backend/pages/dashboard.ts --out demo/desktop
 
 # Same page in Chinese; unknown locales fail loudly and list what is available
 linkerframe render --to web demo/backend/pages/dashboard.ts --locale zh-CN --out demo/web/zh-CN/preview.html
@@ -519,7 +528,7 @@ Open `demo/web/preview.html` and you get an interface **generated entirely from 
 <tr><td><b>Compiler</b></td><td>Normalizes backend page logic into IR: fills defaults, assigns stable ids, validates structure, loads tokens, validates i18n keys.</td></tr>
 <tr><td><b>Token Engine</b></td><td>DTCG-style design-token resolution and theme management. Semantic tones map to concrete colors; renderers never touch hardcoded values.</td></tr>
 <tr><td><b>i18n</b></td><td>Text fields may be written as <code>{ t: 'key' }</code>. The IR keeps the key plus its message table; the locale is chosen at render time. The same IR renders in any language.</td></tr>
-<tr><td><b>Renderer ABI</b></td><td>The renderer adapter interface. Web / React / Vue are implemented today and share one IR→render-tree traversal; Flutter / SwiftUI are not implemented.</td></tr>
+<tr><td><b>Renderer ABI</b></td><td>Web / React / Vue share one IR→render-tree traversal. Flutter is a code generator that emits a runnable Dart project with a replaceable <code>LinkerHost</code>. SwiftUI is not implemented.</td></tr>
 <tr><td><b>Stable id</b></td><td>The compiler assigns every node a stable id, enabling incremental updates and remote patches (SDUI hot updates).</td></tr>
 </table>
 
@@ -567,7 +576,8 @@ LinkerFrame/
 │   ├── renderer-web/         # @linkerframe/renderer-web
 │   ├── renderer-react/       # @linkerframe/renderer-react
 │   ├── renderer-vue/         # @linkerframe/renderer-vue
-│   └── cli/                  # linkerframe — build / render / validate / dev
+│   ├── renderer-flutter/     # @linkerframe/renderer-flutter — IR → runnable Dart project
+│   └── cli/                  # linkerframe — build / render / validate / dev / package
 ├── bin/linkerframe.mjs       # dev-time forwarder (runs directly with node)
 ├── demo/
 │   ├── backend/app.ts        # Multi-page app: routes + runtime host + handlers
@@ -606,7 +616,8 @@ LinkerFrame/
 - [x] `@linkerframe/runtime`: router, signal store, cancellable `call`, lifecycle, injected storage
 - [x] `native` escape hatch + capability manifest with `call` authorization
 - [x] CLI `validate` / `dev` and a three-page demo app (home / form / detail)
-- [ ] Flutter / SwiftUI renderers — **not implemented**, roadmap item
+- [x] Flutter renderer (IR → runnable Dart project), Android APK packaging and Electron desktop shell
+- [ ] SwiftUI renderer — roadmap item
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates
 

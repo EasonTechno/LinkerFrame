@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@linkerframe/core": "0.1.0",
+    "@linkerframe/renderer-flutter": "0.1.0",
     "@linkerframe/renderer-react": "0.1.0",
     "@linkerframe/renderer-vue": "0.1.0",
     "@linkerframe/renderer-web": "0.1.0"

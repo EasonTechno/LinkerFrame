@@ -4,7 +4,7 @@
 
 # LinkerFrame · Architecture and Design Decisions
 
-**Write backend page logic once; compile it to React · Vue UIs. Design tokens never drift.** (Flutter / SwiftUI are roadmap goals and are not implemented.)
+**Write backend page logic once; compile it to React · Vue · Flutter UIs. Design tokens never drift.** (Flutter is a code generator; SwiftUI is still a roadmap goal.)
 
 <p><b>English</b> · <a href="zh-CN/ARCHITECTURE.md">简体中文</a></p>
 
@@ -76,7 +76,8 @@ The repository is an npm workspaces monorepo (`packages/*`). Every package is in
 | `@linkerframe/renderer-web` | render tree → HTML string | core, renderer-shared |
 | `@linkerframe/renderer-react` | render tree → React elements + string SSR | core, renderer-shared |
 | `@linkerframe/renderer-vue` | render tree → Vue VNodes + string SSR | core, renderer-shared |
-| `linkerframe` (CLI) | `build` / `render`, argument parsing | core, renderer-web, renderer-react, renderer-vue |
+| `@linkerframe/renderer-flutter` | IR + tokens → runnable Dart/Flutter project (code generator) | core |
+| `linkerframe` (CLI) | `build` / `render` / `package`, argument parsing | core, renderer-web, renderer-react, renderer-vue, renderer-flutter |
 
 ```text
 core ─┬─► renderer-shared ─┬─► renderer-web ───┐
@@ -295,6 +296,7 @@ Invariants:
 | Web | [`renderer-web`](../packages/renderer-web/src/index.ts) | `renderNode` / `renderPage` / `renderDocument` | HTML string |
 | React | [`renderer-react`](../packages/renderer-react/src/index.ts) | `createNodeView(createElement?, options?)` / `renderPage` / `renderToStaticMarkup` | React elements / HTML |
 | Vue | [`renderer-vue`](../packages/renderer-vue/src/index.ts) | `createNodeView(h?, options?)` / `renderPage` / `renderToString` | Vue VNodes / HTML |
+| Flutter | [`renderer-flutter`](../packages/renderer-flutter/src/index.ts) | `generateFlutterProject(page)` / `emitPage(page)` | Runnable Dart project |
 
 - The React renderer converts kebab-case styles to camelCase; `createNodeView` uses a built-in `createElement` shaped like React's, and real projects can inject `React.createElement`. `renderToStaticMarkup()` is a zero-dependency string SSR.
 - The Vue renderer hands the render tree to `h()`; the default `h()` produces plain `{ type, props, children }` objects, and real projects can inject Vue's `h`. `renderToString()` is a minimal SSR serializer for tests.
@@ -335,7 +337,7 @@ compile(page)                     ← normalize + deterministic stable ids + tok
 
 For the example page: `route = dashboard`, `theme = brand`, `nodes = 10`, `locales = en (default) · zh-CN`. Change `theme: 'brand'` in `dashboard.ts` to `'light'` / `'dark'` / `'neon'` and rerun: the IR structure is unchanged and the visuals are completely different — a direct demonstration of structure/token decoupling. Change `--locale` and the text changes while the structure and ids stay identical — a direct demonstration of IR/language decoupling.
 
-The `linkerframe` CLI reuses the same pipeline: `build` emits IR JSON; `render --to web|react|vue [--locale <tag>]` emits HTML or runnable component sources (see [`packages/cli/src/index.ts`](../packages/cli/src/index.ts)).
+The `linkerframe` CLI reuses the same pipeline: `build` emits IR JSON; `render --to web|react|vue|flutter [--locale <tag>]` emits HTML, runnable component sources, or a Flutter project; `package --target android|desktop` builds an APK or an Electron shell (see [`packages/cli/src/index.ts`](../packages/cli/src/index.ts) and [`docs/FLUTTER.md`](FLUTTER.md)).
 
 ---
 
@@ -494,7 +496,8 @@ capabilities: {
 - [x] DTCG import/export, aliases, theme `extends`, contrast checks
 - [x] Component vocabulary (46 nodes) + event protocol + `@linkerframe/runtime`
 - [x] Native escape hatch, capability manifest, CLI `validate` / `dev`, multi-page demo
-- [ ] Flutter / SwiftUI renderers — **not implemented**
+- [x] Flutter renderer (IR → runnable Dart project), Android APK packaging, Electron desktop shell
+- [ ] SwiftUI renderer — roadmap item
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates
 

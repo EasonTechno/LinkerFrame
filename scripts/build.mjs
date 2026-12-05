@@ -31,6 +31,7 @@ const PACKAGES = [
   'renderer-web',
   'renderer-react',
   'renderer-vue',
+  'renderer-flutter',
   'cli',
 ];
 
@@ -41,11 +42,12 @@ const PACKAGE_NAMES = {
   'renderer-web': '@linkerframe/renderer-web',
   'renderer-react': '@linkerframe/renderer-react',
   'renderer-vue': '@linkerframe/renderer-vue',
+  'renderer-flutter': '@linkerframe/renderer-flutter',
   cli: 'linkerframe',
 };
 
 const CROSS_PACKAGE_IMPORT =
-  /(['"])(?:\.\.\/)+(core|renderer-shared|runtime|renderer-web|renderer-react|renderer-vue)\/src\/index\.ts\1/g;
+  /(['"])(?:\.\.\/)+(core|renderer-shared|runtime|renderer-web|renderer-react|renderer-vue|renderer-flutter)\/src\/index\.ts\1/g;
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

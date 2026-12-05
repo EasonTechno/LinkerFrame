@@ -20,13 +20,19 @@ import {
   formatDiagnostic,
   VERSION,
 } from '../../core/src/index.ts';
+import {
+  emitPage,
+  flutterNodeSupport,
+  generateFlutterProject,
+} from '../../renderer-flutter/src/index.ts';
 import { renderDocument } from '../../renderer-web/src/index.ts';
 import { startDevServer } from './dev.ts';
 import { emitReactSource, emitVueSource } from './emit.ts';
 import { loadPageDefinition } from './load.ts';
+import { defaultPackageDir, packageAndroid, packageDesktop, writeProjectFiles } from './package.ts';
 
-export type Target = 'web' | 'react' | 'vue';
-const TARGETS: readonly Target[] = ['web', 'react', 'vue'];
+export type Target = 'web' | 'react' | 'vue' | 'flutter';
+const TARGETS: readonly Target[] = ['web', 'react', 'vue', 'flutter'];
 
 export interface CliIO {
   stdout: (text: string) => void;
@@ -49,6 +55,12 @@ const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 U
   linkerframe render --to web <page-file> [--out <p>] [--locale <tag>] 渲染为完整 HTML 文档
   linkerframe render --to react <page-file> [--out <p>] [--locale <tag>] 生成可运行的 React 组件源码（.ts）
   linkerframe render --to vue <page-file> [--out <p>] [--locale <tag>]   生成可运行的 Vue h() 组件源码（.ts）
+  linkerframe render --to flutter <page-file> --out <dir> [--locale <tag>]
+                                                                      生成可直接 flutter run 的 Flutter 工程
+  linkerframe package --target android <page-file> [--out <dir>] [--no-build] [--flutter <bin>]
+                                                                      生成 Flutter 工程并构建 debug APK
+  linkerframe package --target desktop <page-file> [--out <dir>]
+                                                                      生成 Electron 桌面壳（加载 Web 产物）
   linkerframe validate <page-file> [--format human|json]               只跑编译与 schema 校验，输出诊断
   linkerframe dev <page-file> [--port 5173] [--locale <tag>]           起一个最小 dev server 供手验
   linkerframe --help                                                  显示帮助
@@ -61,7 +73,10 @@ const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 U
   --format human|json  诊断输出格式，默认 human；json 时输出 { ok, diagnostics, … }。
            编译错误会一次聚合全部诊断（稳定错误码如 LF1001 / LF2001）。
   --port dev server 监听端口，默认 5173；dev 打印地址后保持运行，Ctrl-C 退出。
-  省略 --out 时产物打印到标准输出，便于管道组合。
+  --target package 目标：android | desktop。
+  --flutter  Flutter 可执行文件路径；缺省读 FLUTTER_BIN，再回退 PATH 里的 flutter。
+  --no-build  package --target android 只生成工程，不执行 flutter build apk。
+  省略 --out 时产物打印到标准输出，便于管道组合；--to flutter 省略 --out 时打印 page.dart。
   page-file 需导出 PageDefinition：default / page（对象，或返回对象的零参函数）。
 `;
 
@@ -225,7 +240,7 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
   }
 
   const [command, ...rest] = argv;
-  const COMMANDS = ['build', 'render', 'validate', 'dev'] as const;
+  const COMMANDS = ['build', 'render', 'validate', 'dev', 'package'] as const;
   if (!COMMANDS.includes(command as (typeof COMMANDS)[number])) {
     io.stderr(`❌ 未知命令：${command}\n\n${HELP}`);
     return 2;
@@ -250,7 +265,21 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     target = raw as Target;
   }
 
+  let packageTarget: 'android' | 'desktop' | undefined;
+  if (command === 'package') {
+    const raw = flags.target;
+    if (raw !== 'android' && raw !== 'desktop') {
+      io.stderr(
+        `❌ --target 必须是 android | desktop 之一，收到：${typeof raw === 'string' ? raw : '（缺失）'}\n`,
+      );
+      return 2;
+    }
+    packageTarget = raw;
+  }
+
   const outFlag = typeof flags.out === 'string' ? flags.out : undefined;
+  const flutterFlag = typeof flags.flutter === 'string' ? flags.flutter : undefined;
+  const noBuild = flags['no-build'] === true;
 
   const localeFlag = flags.locale;
   if (localeFlag !== undefined && (typeof localeFlag !== 'string' || localeFlag.length === 0)) {
@@ -316,6 +345,42 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     // 对比度只作为 warning 诊断暴露，绝不阻塞编译/渲染。
     const contrast = checkContrast(page.theme, { level: 'AA' });
 
+    // package：生成平台工程并（可选）构建产物
+    if (command === 'package') {
+      const targetName = packageTarget as 'android' | 'desktop';
+      const outDir = outFlag
+        ? resolve(outFlag)
+        : defaultPackageDir(io.cwd ?? process.cwd(), targetName);
+      const result =
+        targetName === 'android'
+          ? packageAndroid(page, outDir, io, {
+              flutterBin: flutterFlag,
+              build: !noBuild,
+              locale,
+            })
+          : packageDesktop(page, outDir, io, { locale });
+      if (format === 'json') {
+        io.stdout(
+          `${JSON.stringify(
+            {
+              ok: result.ok,
+              target: targetName,
+              out: result.outDir,
+              artifact: result.artifact,
+              message: result.message,
+              diagnostics: contrast,
+            },
+            null,
+            2,
+          )}\n`,
+        );
+      } else {
+        io.stdout(`${result.ok ? '✅' : '❌'} ${result.message}\n`);
+        writeContrastWarnings(contrast, format, io);
+      }
+      return result.ok ? 0 : 1;
+    }
+
     // validate：只跑编译与 schema 校验，不写任何文件
     if (command === 'validate') {
       const diagnostics: Diagnostic[] = [...contrast];
@@ -359,6 +424,60 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
         io.stdout(`✅ IR 已写入 ${file}（${page.nodeCount} 个节点）\n`);
       } else {
         io.stdout(json + '\n');
+      }
+      writeContrastWarnings(contrast, format, io);
+      return 0;
+    }
+
+    // flutter：生成完整工程；省略 --out 时打印 page.dart，便于管道查看
+    if (target === 'flutter') {
+      const files = generateFlutterProject(page, { locale });
+      if (outFlag) {
+        const outDir = resolve(outFlag);
+        writeProjectFiles(outDir, files);
+        if (format === 'json') {
+          io.stdout(
+            `${JSON.stringify(
+              {
+                ok: true,
+                target: 'flutter',
+                out: outDir,
+                files: files.map((file) => file.path),
+                diagnostics: contrast,
+              },
+              null,
+              2,
+            )}\n`,
+          );
+          return 0;
+        }
+        const support = flutterNodeSupport();
+        io.stdout(
+          `✅ 已生成 Flutter 工程 ${outDir}（${page.nodeCount} 个节点${
+            locale ? `，locale ${locale}` : ''
+          }）\n`,
+        );
+        io.stdout(
+          `   节点覆盖：${support.supported} supported · ${support.placeholder} placeholder（native 注册点）\n`,
+        );
+        io.stdout(
+          `   下一步：cd ${outDir} && flutter pub get && flutter analyze && flutter test\n`,
+        );
+      } else if (format === 'json') {
+        io.stdout(
+          `${JSON.stringify(
+            {
+              ok: true,
+              target: 'flutter',
+              content: emitPage(page, { locale }),
+              diagnostics: contrast,
+            },
+            null,
+            2,
+          )}\n`,
+        );
+      } else {
+        io.stdout(emitPage(page, { locale }));
       }
       writeContrastWarnings(contrast, format, io);
       return 0;

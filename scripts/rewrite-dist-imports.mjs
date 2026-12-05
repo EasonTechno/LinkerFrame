@@ -19,11 +19,12 @@ const PACKAGE_NAMES = {
   'renderer-web': '@linkerframe/renderer-web',
   'renderer-react': '@linkerframe/renderer-react',
   'renderer-vue': '@linkerframe/renderer-vue',
+  'renderer-flutter': '@linkerframe/renderer-flutter',
   cli: 'linkerframe',
 };
 
 const CROSS_PACKAGE_IMPORT =
-  /(['"])(?:\.\.\/)+(core|renderer-shared|renderer-web|renderer-react|renderer-vue|cli)\/src\/index\.js\1/g;
+  /(['"])(?:\.\.\/)+(core|renderer-shared|renderer-web|renderer-react|renderer-vue|renderer-flutter|cli)\/src\/index\.js\1/g;
 
 const RELATIVE_TS_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.[^'"]+)\.tsx?\2/g;
 

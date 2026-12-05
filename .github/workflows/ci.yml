@@ -47,6 +47,7 @@ jobs:
             -w @linkerframe/renderer-web \
             -w @linkerframe/renderer-react \
             -w @linkerframe/renderer-vue \
+            -w @linkerframe/renderer-flutter \
             -w linkerframe \
             --pack-destination /tmp/lf-packs
       - name: Install tarballs into an empty consumer
@@ -83,12 +84,16 @@ jobs:
           npx linkerframe build page.ts --out /tmp/lf-out/page.ir.json
           npx linkerframe render --to react --locale zh-CN page.ts --out /tmp/lf-out/App.ts
           npx linkerframe render --to web --locale zh-CN page.ts --out /tmp/lf-out/preview.html
+          npx linkerframe render --to flutter page.ts --out /tmp/lf-out/flutter
       - name: Assert installed dist artifacts
         run: |
           grep -q '消费端示例' /tmp/lf-out/App.ts
           grep -q '消费端示例' /tmp/lf-out/preview.html
           grep -q 'data-lf-id' /tmp/lf-out/preview.html
           grep -q '"nodeCount": 3' /tmp/lf-out/page.ir.json
+          test -f /tmp/lf-out/flutter/pubspec.yaml
+          test -f /tmp/lf-out/flutter/lib/main.dart
+          grep -q 'class LinkerPage' /tmp/lf-out/flutter/lib/linkerframe/page.dart
       - name: Run generated SSR on Node 22
         working-directory: /tmp/lf-consumer
         run: |
