@@ -20,6 +20,9 @@
 <a href="#-解剖一页-linkerframe-anatomy">解剖图</a> ·
 <a href="#-快速开始">快速开始</a> ·
 <a href="#-核心概念">核心概念</a> ·
+<a href="#-组件词汇表46-种节点足够描述真实应用">节点表</a> ·
+<a href="#-事件协议从页面到应用">事件协议</a> ·
+<a href="#-应用运行时路由状态副作用生命周期持久化">运行时</a> ·
 <a href="#-定位与竞品">定位</a> ·
 <a href="docs/zh-CN/ARCHITECTURE.md">架构文档</a>
 </p>
@@ -257,12 +260,151 @@ alias 采用整值引用（`{color.brand.500}`），递归解析并检测循环�
 
 ---
 
+## ✦ 组件词汇表：46 种节点，足够描述真实应用
+
+`irVersion` 保持 `1`，新增节点全部可选、向后兼容。联合类型定义在 [`packages/core/src/spec.ts`](packages/core/src/spec.ts)，JSON Schema 由它重新生成（`npm run schema`）。
+
+| 分组 | 节点 |
+|:--|:--|
+| **骨架**（原有 10 种） | `screen` `header` `text` `statGrid` `list` `card` `row` `button` `divider` `spacer` |
+| **布局** | `column` `grid`（columns / span）`stack` `scroll` `safeArea` `section` |
+| **内容** | `image`（src / alt / aspect）`icon`（name / size / tone）`badge` `avatar` `chip` `tag` |
+| **表单** | `input`（text / password / number / email）`textarea` `switch` `checkbox` `radioGroup` `select` `slider` `form` |
+| **反馈** | `alert` `toast` `modal` `sheet` `progress` `skeleton` `empty` |
+| **导航** | `tabs` `navBar` `listItem` `breadcrumb` `pagination` |
+| **数据** | `table`（columns / rows）`chart`（bar / line / pie，只声明数据）`virtualList`（itemTemplate + 数据源） |
+| **逃生口** | `native`（name / props） |
+
+```ts
+{ kind: 'input', name: 'email', type: 'email', label: { t: 'form.email' }, value: { bind: 'form.email' } }
+{ kind: 'switch', name: 'notify', label: '通知我', checked: { bind: 'form.notify' } }
+{ kind: 'grid', columns: 2, children: [
+  { kind: 'statGrid', columns: 2, items: stats, span: 2 },
+  { kind: 'chart', chart: 'line', data: points },
+] }
+```
+
+---
+
+## ✦ 事件协议：从「页面」到「应用」
+
+节点通过 `on` 挂语义动作：
+
+```ts
+interface Action {
+  type: 'submit' | 'navigate' | 'call' | 'set' | 'open';
+  target: string;                      // 路由、handler 名或状态路径
+  payload?: Record<string, unknown>;
+}
+
+{ kind: 'button', label: '详情', action: 'details',
+  on: { press: { type: 'navigate', target: '/detail/A-1001' } } }
+
+{ kind: 'form', name: 'order', children: [/* … */],
+  on: { submit: { type: 'submit', target: 'orders.create' } } }
+```
+
+渲染器不再只输出静态 `data-lf-action`：
+
+- **Web** — 输出 `data-lf-on-press="<Action JSON>"`，并在 `renderDocument` 注入一小段委托脚本：解析 Action、合并表单字段，交给 `window.__linkerframeHost.dispatch(action)`（无宿主时退化为 hash 路由，便于直接打开预览）。
+- **React** — 输出真实的 `onClick` / `onChange` / `onSubmit`，调用 `dispatch(action)`。
+- **Vue** — 输出等价的 `onClick` / `onSubmit`（即模板里的 `@click` / `@submit`）。
+
+三端共用同一个 `Action` 负载，SSR 产物仍逐字节一致。
+
+### 宿主接口
+
+```ts
+interface LinkerHost {
+  dispatch(action: Action): unknown;
+  navigate(route: string, params?: Record<string, string>): unknown;
+  call(name: string, payload?: Record<string, unknown>): unknown;
+  set(path: string, value: unknown): void;
+  getState(): Record<string, unknown>;
+}
+```
+
+渲染器只依赖这个接口。`@linkerframe/runtime` 提供可整体替换的默认实现：
+
+```ts
+import { createHost, createRouter, createStore, createMemoryStorage } from '@linkerframe/runtime';
+
+const store = createStore({ form: {} });
+const router = createRouter({
+  routes: [
+    { path: '/', page: () => home() },
+    { path: '/detail/:id', page: (ctx) => detail({ id: ctx.params.id }) },
+  ],
+  initial: '/',
+});
+const host = createHost({
+  router,
+  store,
+  storage: createMemoryStorage(),     // 由宿主注入，框架不直接碰 localStorage
+  capabilities: { network: { hosts: ['api.example.com'] }, storage: true },
+});
+
+host.register('orders.create', async (ctx) => {
+  // 对同一 handler 发起新调用时，旧调用的 ctx.signal 会被取消
+  return { id: 'A-2001' };
+});
+```
+
+---
+
+## ✦ 应用运行时：路由、状态、副作用、生命周期、持久化
+
+| 关注点 | API | 说明 |
+|:--|:--|:--|
+| **路由** | `createRouter({ routes, initial })` → `navigate` / `back` / `current` / `depth` / `subscribe` | `:param` 段、查询串、返回栈、深链 |
+| **状态** | `createStore(initial)` → `get` / `set` / `update` / `subscribe` / `snapshot` | signal 风格，路径 `a.b[0].c`，中间层级自动创建 |
+| **副作用** | `host.register(name, handler)` + `call` action | 异步、可取消（`ctx.signal`），经 `onCall` 暴露 loading / success / error / cancelled |
+| **生命周期** | `PageDefinition.lifecycle = { onMount, onUnmount, onFocus }` + `host.mountLifecycle()` | 路由变化时触发 |
+| **持久化** | `storage: StorageAdapter` + `persistPaths` | 注入式适配器；`persist()` / `hydrate()` 往返 |
+
+`set` 按路径写入（`host.set('profile.name', 'Ada')`）；`call` 调用注册的 handler，并执行能力校验。
+
+---
+
+## ✦ 逃生口与能力清单
+
+**自定义节点。** 任意节点都可写成 `{ kind: 'native', name, props }`。Web 端渲染虚线占位并警告一次；React / Vue 端可注册组件接管：
+
+```ts
+const NodeView = createNodeView(React.createElement, {
+  components: { DeliveryMap: MyMapComponent },
+});
+```
+
+**能力清单。** 应用声明 `call` 可以触及的能力；运行时拒绝未声明的能力（`LF6001`）与不在网络白名单内的 host（`LF6002`）：
+
+```ts
+capabilities: {
+  network: { hosts: ['api.example.com', 'maps.example.com'] },
+  storage: true,
+  notifications: false,
+  clipboard: false,
+  camera: false,
+  webview: false,
+}
+```
+
+只有命名空间属于已声明能力的 `call`（`network.*`、`storage.*`、`camera.*` 等）才会被校验，`orders.create` 这类普通 handler 不受影响。
+
+### 第三方如何注册自定义节点
+
+1. 在 `packages/core/src/spec.ts` 的 `UINode` 联合里加入 kind，并运行 `npm run schema`。
+2. 在 `packages/renderer-shared/src/tree.ts` 的 `renderKind()` 加一个 `case`（穷尽检查 `never` 会强制你补上）。
+3. 若需要框架特有行为，用 `components` 注册组件，而不是扩展 IR。
+
+---
+
 ## ✦ 从 npm 安装与使用
 
 发布包自带构建好的 ESM（`dist/*.js`）与类型声明（`dist/*.d.ts`），CLI 与所有渲染器在 **Node 20+** 上无需 TypeScript loader 即可运行；仓库本身仍用 Node 24 原生执行 TS。
 
 ```bash
-# 发布后（CLI 会带上 5 个 @linkerframe/* 包）
+# 发布后（CLI 会带上 6 个 @linkerframe/* 包）
 npm install linkerframe
 
 # 页面文件导出 PageDefinition；消费者项目需为 ESM
@@ -270,13 +412,16 @@ npm install linkerframe
 npx linkerframe build page.ts
 npx linkerframe render --to react --locale zh-CN page.ts --out ./out
 npx linkerframe render --to web   --locale zh-CN page.ts --out ./out/preview.html
+npx linkerframe validate page.ts           # 只输出诊断，不写文件
+npx linkerframe dev page.ts --port 5173    # 最小预览服务器
 ```
 
 `--out` 可给文件或目录（目录时自动写入 `preview.html` / `App.ts`）。不依赖 registry 时，可在本仓库打出 tarball 再装进空项目：
 
 ```bash
 npm pack -w linkerframe -w @linkerframe/core -w @linkerframe/renderer-shared \
-  -w @linkerframe/renderer-web -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
+  -w @linkerframe/runtime -w @linkerframe/renderer-web \
+  -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
   --pack-destination ./packs
 
 mkdir -p /tmp/consumer && cd /tmp/consumer
@@ -291,7 +436,7 @@ npx linkerframe build page.ts
 npm ci              # 安装锁定版本的工具链（TypeScript / Biome / Changesets）
 npm run typecheck   # tsc --noEmit
 npm run lint        # biome check
-npm test            # node --test（67 条）
+npm test            # node --test（92 条）
 npm run build       # 每个包 → dist/*.js + dist/*.d.ts
 npm run format      # biome format --write
 node demo/run.ts    # 直接跑源码，无需构建
@@ -351,9 +496,16 @@ linkerframe render --to web demo/backend/pages/dashboard.ts --locale zh-CN --out
   parity en     : web 10 · react 10 · vue 10 → ids identical ✅
   parity zh-CN  : web 10 · react 10 · vue 10 → ids identical ✅
   cross-locale : en 10 = zh-CN 10 → node counts identical ✅
+
+  ── 多页应用（路由 + 运行时） ──────────────────────
+  /                  → demo/web/app/home             nodes 10 · ids identical ✅
+  /form              → demo/web/app/form             nodes 13 · ids identical ✅
+  /detail/A-1001     → demo/web/app/detail-A-1001    nodes 14 · ids identical ✅
+  app parity : all routes identical across web / react / vue ✅
 ```
 
 打开 `demo/web/preview.html`，你会看到**完全由后端逻辑生成**的界面 —— 前端零手写。
+`demo/web/app/` 是多页 demo（首页 / 表单 / 详情），由同一套三个渲染器经真实路由与运行时宿主渲染。
 `demo/web/react/App.ts` 与 `demo/web/vue/App.ts` 是可直接 `node` 运行的组件源码（打印 SSR HTML），
 也可在真实 React / Vue 项目中注入框架自己的 `createElement` / `h` 使用。中文预览在 `demo/web/zh-CN/` 下。
 
@@ -405,23 +557,25 @@ LinkerFrame/
 ├── .github/workflows/ci.yml  # test（Node 24）+ pack-install（Node 22）
 ├── scripts/build.mjs         # 逐包构建（staging 改写跨包导入）
 ├── packages/
-│   ├── core/                 # @linkerframe/core —— IR · Compiler · Token Engine
+│   ├── core/                 # @linkerframe/core —— IR · Compiler · Token Engine · Host 契约
 │   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
 │   │   ├── tsconfig.json
 │   │   ├── schema/ir.schema.json     # 由类型源生成
 │   │   ├── scripts/generate-schema.mjs
-│   │   └── src/{spec,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
-│   ├── renderer-shared/      # @linkerframe/renderer-shared
+│   │   └── src/{spec,host,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
+│   ├── renderer-shared/      # @linkerframe/renderer-shared —— IR → 渲染树
+│   ├── runtime/              # @linkerframe/runtime —— 路由 · 状态树 · 宿主 · 能力校验
 │   ├── renderer-web/         # @linkerframe/renderer-web
 │   ├── renderer-react/       # @linkerframe/renderer-react
 │   ├── renderer-vue/         # @linkerframe/renderer-vue
-│   └── cli/                  # linkerframe —— build / render，bin → dist/bin.js
+│   └── cli/                  # linkerframe —— build / render / validate / dev
 ├── bin/linkerframe.mjs       # 开发期转发入口（node 直接执行）
 ├── demo/
-│   ├── backend/pages/        # 后端页面逻辑示例（只写逻辑，不写 UI）
-│   ├── run.ts                # 一键：编译 → IR → en/zh-CN 预览 + 一致性校验
-│   └── web/                  # 产物：IR、preview.html、react|vue 的 App.ts
-├── tests/                    # node:test：core / i18n / 三渲染器一致性 / CLI
+│   ├── backend/app.ts        # 多页应用：路由表 + 运行时宿主 + handler
+│   ├── backend/pages/        # 首页 / 表单 / 详情 / dashboard（只写逻辑，不写 UI）
+│   ├── run.ts                # 一键：编译 → IR → 预览 + 一致性校验
+│   └── web/                  # 产物：IR、preview.html、react|vue 预览
+├── tests/                    # node:test：core / i18n / 节点 / 事件 / 运行时 / 应用 / CLI
 ├── types/node-runtime.d.ts   # 最小 Node 类型声明（不引入 @types/node）
 ├── assets/                   # README 图解（SVG）
 ├── docs/
@@ -448,6 +602,11 @@ LinkerFrame/
 - [x] IR JSON Schema（生成式）+ `validateIR` / `migrateIR`
 - [x] 聚合诊断与稳定错误码 + CLI `--format json`
 - [x] DTCG 导入导出、alias、主题 `extends`、对比度检查
+- [x] 组件词汇表：46 种节点（布局 / 内容 / 表单 / 反馈 / 导航 / 数据）
+- [x] 事件协议（`Action` + `on`），Web / React / Vue 输出真实 handler
+- [x] `@linkerframe/runtime`：路由、signal 状态树、可取消 `call`、生命周期、注入式存储
+- [x] `native` 逃生口 + 能力清单与 `call` 越权校验
+- [x] CLI `validate` / `dev` 与三页 demo 应用（首页 / 表单 / 详情）
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**，Roadmap 待办
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

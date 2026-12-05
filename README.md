@@ -20,6 +20,9 @@
 <a href="#-anatomy-of-a-linkerframe-page">Anatomy</a> ·
 <a href="#-quick-start">Quick start</a> ·
 <a href="#-core-concepts">Core concepts</a> ·
+<a href="#-component-vocabulary-46-nodes-enough-for-a-real-app">Vocabulary</a> ·
+<a href="#-event-protocol-from-page-to-application">Events</a> ·
+<a href="#-runtime-routes-state-side-effects-lifecycle-persistence">Runtime</a> ·
 <a href="#-positioning-and-alternatives">Positioning</a> ·
 <a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
@@ -257,12 +260,151 @@ Aliases use whole-value references (`{color.brand.500}`), resolve recursively, a
 
 ---
 
+## ✦ Component vocabulary: 46 nodes, enough for a real app
+
+`irVersion` stays `1`; every addition is optional and backward compatible. The union lives in [`packages/core/src/spec.ts`](packages/core/src/spec.ts), and the JSON Schema is regenerated from it (`npm run schema`).
+
+| Group | Nodes |
+|:--|:--|
+| **Skeleton** (original 10) | `screen` `header` `text` `statGrid` `list` `card` `row` `button` `divider` `spacer` |
+| **Layout** | `column` `grid` (columns / span) `stack` `scroll` `safeArea` `section` |
+| **Content** | `image` (src / alt / aspect) `icon` (name / size / tone) `badge` `avatar` `chip` `tag` |
+| **Form** | `input` (text / password / number / email) `textarea` `switch` `checkbox` `radioGroup` `select` `slider` `form` |
+| **Feedback** | `alert` `toast` `modal` `sheet` `progress` `skeleton` `empty` |
+| **Navigation** | `tabs` `navBar` `listItem` `breadcrumb` `pagination` |
+| **Data** | `table` (columns / rows) `chart` (bar / line / pie, data only) `virtualList` (itemTemplate + data) |
+| **Escape hatch** | `native` (name / props) |
+
+```ts
+{ kind: 'input', name: 'email', type: 'email', label: { t: 'form.email' }, value: { bind: 'form.email' } }
+{ kind: 'switch', name: 'notify', label: 'Notify me', checked: { bind: 'form.notify' } }
+{ kind: 'grid', columns: 2, children: [
+  { kind: 'statGrid', columns: 2, items: stats, span: 2 },
+  { kind: 'chart', chart: 'line', data: points },
+] }
+```
+
+---
+
+## ✦ Event protocol: from "page" to "application"
+
+A node attaches semantic actions through `on`:
+
+```ts
+interface Action {
+  type: 'submit' | 'navigate' | 'call' | 'set' | 'open';
+  target: string;                      // route, handler name, or state path
+  payload?: Record<string, unknown>;
+}
+
+{ kind: 'button', label: 'Details', action: 'details',
+  on: { press: { type: 'navigate', target: '/detail/A-1001' } } }
+
+{ kind: 'form', name: 'order', children: [/* … */],
+  on: { submit: { type: 'submit', target: 'orders.create' } } }
+```
+
+Renderers no longer emit only a static `data-lf-action`:
+
+- **Web** — emits `data-lf-on-press="<Action JSON>"` and injects a small delegation script (`renderDocument`) that parses the action, merges form fields, and calls `window.__linkerframeHost.dispatch(action)` (falling back to hash routing for a bare preview).
+- **React** — emits a real `onClick` / `onChange` / `onSubmit` prop that calls `dispatch(action)`.
+- **Vue** — emits the equivalent `onClick` / `onSubmit` props (Vue's `@click` / `@submit`).
+
+All three share the same `Action` payload, so SSR output stays byte-identical.
+
+### The host interface
+
+```ts
+interface LinkerHost {
+  dispatch(action: Action): unknown;
+  navigate(route: string, params?: Record<string, string>): unknown;
+  call(name: string, payload?: Record<string, unknown>): unknown;
+  set(path: string, value: unknown): void;
+  getState(): Record<string, unknown>;
+}
+```
+
+Renderers depend only on this interface. `@linkerframe/runtime` ships a default implementation you can replace wholesale:
+
+```ts
+import { createHost, createRouter, createStore, createMemoryStorage } from '@linkerframe/runtime';
+
+const store = createStore({ form: {} });
+const router = createRouter({
+  routes: [
+    { path: '/', page: () => home() },
+    { path: '/detail/:id', page: (ctx) => detail({ id: ctx.params.id }) },
+  ],
+  initial: '/',
+});
+const host = createHost({
+  router,
+  store,
+  storage: createMemoryStorage(),     // injected; the framework never touches localStorage
+  capabilities: { network: { hosts: ['api.example.com'] }, storage: true },
+});
+
+host.register('orders.create', async (ctx) => {
+  // ctx.signal is cancelled when a newer call to the same handler starts
+  return { id: 'A-2001' };
+});
+```
+
+---
+
+## ✦ Runtime: routes, state, side effects, lifecycle, persistence
+
+| Concern | API | Notes |
+|:--|:--|:--|
+| **Routing** | `createRouter({ routes, initial })` → `navigate` / `back` / `current` / `depth` / `subscribe` | `:param` segments, query strings, back stack, deep links |
+| **State** | `createStore(initial)` → `get` / `set` / `update` / `subscribe` / `snapshot` | signal-style, path syntax `a.b[0].c`, auto-creates intermediate levels |
+| **Side effects** | `host.register(name, handler)` + `call` action | async, cancellable (`ctx.signal`), loading / success / error / cancelled states via `onCall` |
+| **Lifecycle** | `PageDefinition.lifecycle = { onMount, onUnmount, onFocus }` + `host.mountLifecycle()` | fired on route changes |
+| **Persistence** | `storage: StorageAdapter` + `persistPaths` | injected adapter; `persist()` / `hydrate()` round-trip |
+
+`set` writes by path (`host.set('profile.name', 'Ada')`); `call` runs a registered handler and enforces capabilities.
+
+---
+
+## ✦ Escape hatch and capability manifest
+
+**Custom nodes.** Any node may be `{ kind: 'native', name, props }`. Web renders a dashed placeholder and warns once; React / Vue accept a component registry:
+
+```ts
+const NodeView = createNodeView(React.createElement, {
+  components: { DeliveryMap: MyMapComponent },
+});
+```
+
+**Capabilities.** An app declares what `call` may touch; the runtime rejects anything undeclared (`LF6001`) or any host outside the network allow-list (`LF6002`):
+
+```ts
+capabilities: {
+  network: { hosts: ['api.example.com', 'maps.example.com'] },
+  storage: true,
+  notifications: false,
+  clipboard: false,
+  camera: false,
+  webview: false,
+}
+```
+
+Only `call` targets whose namespace is a declared capability (`network.*`, `storage.*`, `camera.*`, …) are checked, so ordinary handlers like `orders.create` are unaffected.
+
+### Registering a third-party node
+
+1. Add the kind to the `UINode` union in `packages/core/src/spec.ts` and run `npm run schema`.
+2. Add a `case` to `renderKind()` in `packages/renderer-shared/src/tree.ts` (the exhaustive `never` check forces this).
+3. For framework-specific behaviour, register a component through `components` instead of extending the IR.
+
+---
+
 ## ✦ Install and use from npm
 
 The published packages ship prebuilt ESM (`dist/*.js`) plus type declarations (`dist/*.d.ts`), so the CLI and every renderer run on **Node 20+** without a TypeScript loader. The repository itself still runs TypeScript natively on Node 24.
 
 ```bash
-# once published (the CLI depends on the five @linkerframe/* packages)
+# once published (the CLI depends on the six @linkerframe/* packages)
 npm install linkerframe
 
 # a page file exports a PageDefinition; the consumer package must be ESM
@@ -270,13 +412,16 @@ npm install linkerframe
 npx linkerframe build page.ts
 npx linkerframe render --to react --locale zh-CN page.ts --out ./out
 npx linkerframe render --to web   --locale zh-CN page.ts --out ./out/preview.html
+npx linkerframe validate page.ts           # diagnostics only, no files written
+npx linkerframe dev page.ts --port 5173    # minimal preview server
 ```
 
 `--out` accepts a file or a directory (the CLI writes `preview.html` / `App.ts`). To verify the packed packages without a registry, build the tarballs in this repository and install them into an empty project:
 
 ```bash
 npm pack -w linkerframe -w @linkerframe/core -w @linkerframe/renderer-shared \
-  -w @linkerframe/renderer-web -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
+  -w @linkerframe/runtime -w @linkerframe/renderer-web \
+  -w @linkerframe/renderer-react -w @linkerframe/renderer-vue \
   --pack-destination ./packs
 
 mkdir -p /tmp/consumer && cd /tmp/consumer
@@ -291,7 +436,7 @@ npx linkerframe build page.ts
 npm ci              # install the pinned toolchain (TypeScript, Biome, Changesets)
 npm run typecheck   # tsc --noEmit
 npm run lint        # biome check
-npm test            # node --test (67 tests)
+npm test            # node --test (92 tests)
 npm run build       # every package → dist/*.js + dist/*.d.ts
 npm run format      # biome format --write
 node demo/run.ts    # run sources directly, no build step
@@ -351,9 +496,16 @@ Output:
   parity en     : web 10 · react 10 · vue 10 → ids identical ✅
   parity zh-CN  : web 10 · react 10 · vue 10 → ids identical ✅
   cross-locale : en 10 = zh-CN 10 → node counts identical ✅
+
+  ── 多页应用（路由 + 运行时） ──────────────────────
+  /                  → demo/web/app/home             nodes 10 · ids identical ✅
+  /form              → demo/web/app/form             nodes 13 · ids identical ✅
+  /detail/A-1001     → demo/web/app/detail-A-1001    nodes 14 · ids identical ✅
+  app parity : all routes identical across web / react / vue ✅
 ```
 
 Open `demo/web/preview.html` and you get an interface **generated entirely from backend logic** — no handwritten frontend.
+`demo/web/app/` holds the multi-page demo (home / form / detail), rendered by the same three renderers through a real router and runtime host.
 `demo/web/react/App.ts` and `demo/web/vue/App.ts` are component sources you can run directly with `node` (they print SSR HTML), or mount in a real React / Vue project by injecting the framework's own `createElement` / `h`. Chinese previews live under `demo/web/zh-CN/`.
 
 > 💡 Want a different theme? Change `theme: 'brand'` in the backend logic to `'light'` / `'dark'` / `'neon'` and rerun. The UI structure stays the same; the visuals change completely.
@@ -404,23 +556,25 @@ LinkerFrame/
 ├── .github/workflows/ci.yml  # test (Node 24) + pack-install (Node 22)
 ├── scripts/build.mjs         # per-package build (staged cross-package imports)
 ├── packages/
-│   ├── core/                 # @linkerframe/core — IR · Compiler · Token Engine
+│   ├── core/                 # @linkerframe/core — IR · Compiler · Token Engine · Host contract
 │   │   ├── package.json      # exports → dist/index.js + dist/index.d.ts
 │   │   ├── tsconfig.json
 │   │   ├── schema/ir.schema.json     # generated from the type source
 │   │   ├── scripts/generate-schema.mjs
-│   │   └── src/{spec,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
-│   ├── renderer-shared/      # @linkerframe/renderer-shared
+│   │   └── src/{spec,host,compile,tokens,ir,dtcg,diagnostics,contrast,index}.ts
+│   ├── renderer-shared/      # @linkerframe/renderer-shared — IR → render tree
+│   ├── runtime/              # @linkerframe/runtime — router · store · host · capabilities
 │   ├── renderer-web/         # @linkerframe/renderer-web
 │   ├── renderer-react/       # @linkerframe/renderer-react
 │   ├── renderer-vue/         # @linkerframe/renderer-vue
-│   └── cli/                  # linkerframe — build / render, bin → dist/bin.js
+│   └── cli/                  # linkerframe — build / render / validate / dev
 ├── bin/linkerframe.mjs       # dev-time forwarder (runs directly with node)
 ├── demo/
-│   ├── backend/pages/        # Example backend page logic (logic only, no UI)
-│   ├── run.ts                # One command: compile → IR → en/zh-CN previews + parity
-│   └── web/                  # Artifacts: IR, preview.html, react|vue App.ts
-├── tests/                    # node:test: core / i18n / renderer parity / CLI
+│   ├── backend/app.ts        # Multi-page app: routes + runtime host + handlers
+│   ├── backend/pages/        # home / form / detail / dashboard (logic only, no UI)
+│   ├── run.ts                # One command: compile → IR → previews + parity
+│   └── web/                  # Artifacts: IR, preview.html, react|vue previews
+├── tests/                    # node:test: core / i18n / nodes / events / runtime / app / CLI
 ├── types/node-runtime.d.ts   # minimal Node typings (no @types/node dependency)
 ├── assets/                   # README illustrations (SVG)
 ├── docs/
@@ -447,6 +601,11 @@ LinkerFrame/
 - [x] IR JSON Schema (generated) + `validateIR` / `migrateIR`
 - [x] Aggregated diagnostics with stable codes + CLI `--format json`
 - [x] DTCG import/export, aliases, theme `extends`, contrast checks
+- [x] Component vocabulary: 46 nodes (layout / content / form / feedback / navigation / data)
+- [x] Event protocol (`Action` + `on`), real handlers in Web / React / Vue
+- [x] `@linkerframe/runtime`: router, signal store, cancellable `call`, lifecycle, injected storage
+- [x] `native` escape hatch + capability manifest with `call` authorization
+- [x] CLI `validate` / `dev` and a three-page demo app (home / form / detail)
 - [ ] Flutter / SwiftUI renderers — **not implemented**, roadmap item
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates

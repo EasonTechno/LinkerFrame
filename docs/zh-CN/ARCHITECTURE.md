@@ -72,6 +72,7 @@ LinkerFrame 的解法，是在后端与前端之间插入一层**语言无关、
 |:--|:--|:--|
 | `@linkerframe/core` | IR 类型、编译器、令牌引擎 | — |
 | `@linkerframe/renderer-shared` | IR → 渲染树遍历、渲染期 i18n | core |
+| `@linkerframe/runtime` | 内存路由、signal 状态树、action 归约、能力校验 | core |
 | `@linkerframe/renderer-web` | 渲染树 → HTML 字符串 | core、renderer-shared |
 | `@linkerframe/renderer-react` | 渲染树 → React 元素 + 字符串 SSR | core、renderer-shared |
 | `@linkerframe/renderer-vue` | 渲染树 → Vue VNode + 字符串 SSR | core、renderer-shared |
@@ -389,7 +390,95 @@ IR 与令牌是可依赖的契约：每个产物携带版本，每类失败都�
 
 ---
 
-## 11. 路线图
+## 11. 事件与运行时
+
+当节点能「做事」，页面就变成了应用。IR 只表达意图，不表达行为：
+
+```ts
+interface Action {
+  type: 'submit' | 'navigate' | 'call' | 'set' | 'open';
+  target: string;
+  payload?: Record<string, unknown>;
+}
+
+interface NodeEvents {
+  press?: Action; change?: Action; submit?: Action; focus?: Action; blur?: Action;
+}
+
+{ kind: 'button', label: '详情', action: 'details',
+  on: { press: { type: 'navigate', target: '/detail/A-1001' } } }
+```
+
+### 11.1 渲染器绑定真实 handler
+
+共享渲染树为每个事件保留两份等价表示：`data-lf-on-<event>` 属性（Action 的 JSON，供静态 HTML 委托）与 `actions` 映射（供框架渲染器原生绑定）。两者同源，所以三端 SSR 产物仍逐字节一致。
+
+| 渲染器 | 绑定方式 | 宿主调用 |
+|:--|:--|:--|
+| Web | `renderDocument` 注入的委托脚本 | `window.__linkerframeHost.dispatch(action)`（无宿主时退化为 hash 路由） |
+| React | 真实 `onClick` / `onChange` / `onSubmit` props | `dispatch(action)` |
+| Vue | `onClick` / `onSubmit` props（即 `@click` / `@submit`） | `dispatch(action)` |
+
+表单提交会把 DOM 字段值合并进 `payload.fields` 再分发，因此 `submit` action 一定携带表单数据。
+
+### 11.2 LinkerHost 契约
+
+渲染器只依赖这一个接口：
+
+```ts
+interface LinkerHost {
+  dispatch(action: Action): unknown;
+  navigate(route: string, params?: Record<string, string>): unknown;
+  call(name: string, payload?: Record<string, unknown>): unknown;
+  set(path: string, value: unknown): void;
+  getState(): Record<string, unknown>;
+}
+```
+
+`@linkerframe/runtime` 是默认实现，可整体替换（Redux / Vuex / 真实 history 路由），渲染器无需改动。
+
+### 11.3 路由、状态、副作用、生命周期、持久化
+
+- **路由** — `createRouter({ routes, initial })`。路由是 `path → page 工厂`；`:param` 段与查询串变成 `RouteContext`；`navigate` 压入返回栈，`back()` 出栈。
+- **状态** — `createStore(initial)` 暴露 `get` / `set` / `update` / `subscribe` / `snapshot`，路径语法 `a.b[0].c`。`set` 自动补全中间层级；`subscribe` 按路径祖先关系过滤。
+- **副作用** — `call` 查找通过 `host.register(name, handler)` 注册的处理器。调用异步且可取消：对同一 handler 发起新调用会中止上一次的 `ctx.signal`。状态迁移（`loading → success | error | cancelled`）可通过 `host.onCall` 观察。
+- **生命周期** — `PageDefinition.lifecycle = { onMount, onUnmount, onFocus }`；路由变化时宿主先触发 `onUnmount` 再触发 `onFocus`。
+- **持久化** — 宿主接收注入的 `StorageAdapter`，绝不直接碰 `localStorage`。`persist()` / `hydrate()` 让状态树往返（可用 `persistPaths` 限定范围）。
+
+---
+
+## 12. 扩展机制
+
+### 12.1 native 逃生口
+
+任意节点都可写成 `{ kind: 'native', name, props }`。共享层渲染带 `data-lf-native` 与 `data-lf-props` 的虚线占位；Web 渲染器只警告一次。React / Vue 接受组件注册表：
+
+```ts
+const NodeView = createNodeView(React.createElement, {
+  components: { DeliveryMap: MyMapComponent },
+});
+```
+
+### 12.2 能力清单
+
+应用声明 `call` 可以触及的能力。运行时拒绝未声明的能力（`LF6001`）与不在白名单内的网络目标（`LF6002`）。只有命名空间属于已声明能力的 `call`（`network.*`、`storage.*`、`camera.*` 等）才会被校验，`orders.create` 这类普通 handler 不受影响。
+
+```ts
+capabilities: {
+  network: { hosts: ['api.example.com'] },
+  storage: true, notifications: false, clipboard: false, camera: false, webview: false,
+}
+```
+
+### 12.3 第三方如何注册自定义节点
+
+1. 在 `packages/core/src/spec.ts` 的 `UINode` 联合里加入 kind，并运行 `npm run schema`。
+2. 在 `renderKind()`（`packages/renderer-shared/src/tree.ts`）加一个 `case`；穷尽检查 `never` 会强制你补上。
+3. 框架特有渲染优先用 `components` 注册，而不是新增 IR 节点。
+
+---
+
+## 13. 路线图
 
 - [x] Page Spec (IR) 类型系统 + 稳定 id
 - [x] Compiler（规范化 / 校验 / 令牌装载 / i18n 校验）
@@ -403,6 +492,8 @@ IR 与令牌是可依赖的契约：每个产物携带版本，每类失败都�
 - [x] IR JSON Schema（生成式）+ `validateIR` / `migrateIR`
 - [x] 聚合诊断与稳定错误码 + CLI `--format json`
 - [x] DTCG 导入导出、alias、主题 `extends`、对比度检查
+- [x] 组件词汇表（46 节点）+ 事件协议 + `@linkerframe/runtime`
+- [x] native 逃生口、能力清单、CLI `validate` / `dev`、多页 demo
 - [ ] Flutter / SwiftUI 渲染器 —— **未实现**
 - [ ] Go / Rust 后端 SDK（产出同一 IR）
 - [ ] 远程 patch / SDUI 热更新

@@ -72,6 +72,7 @@ The repository is an npm workspaces monorepo (`packages/*`). Every package is in
 |:--|:--|:--|
 | `@linkerframe/core` | IR types, compiler, token engine | — |
 | `@linkerframe/renderer-shared` | IR → render-tree traversal, render-time i18n | core |
+| `@linkerframe/runtime` | In-memory router, signal store, action reducer, capability checks | core |
 | `@linkerframe/renderer-web` | render tree → HTML string | core, renderer-shared |
 | `@linkerframe/renderer-react` | render tree → React elements + string SSR | core, renderer-shared |
 | `@linkerframe/renderer-vue` | render tree → Vue VNodes + string SSR | core, renderer-shared |
@@ -389,7 +390,95 @@ Migrated output is validated again, so a migration can never silently produce an
 
 ---
 
-## 11. Roadmap
+## 11. Events and runtime
+
+A page becomes an application when a node can *do* something. The IR expresses intent, never behaviour:
+
+```ts
+interface Action {
+  type: 'submit' | 'navigate' | 'call' | 'set' | 'open';
+  target: string;
+  payload?: Record<string, unknown>;
+}
+
+interface NodeEvents {
+  press?: Action; change?: Action; submit?: Action; focus?: Action; blur?: Action;
+}
+
+{ kind: 'button', label: 'Details', action: 'details',
+  on: { press: { type: 'navigate', target: '/detail/A-1001' } } }
+```
+
+### 11.1 Renderers bind real handlers
+
+The shared render tree keeps two parallel representations of every event: a `data-lf-on-<event>` attribute carrying the Action as JSON (so static HTML can delegate) and an `actions` map (so framework renderers can bind natively). Because both derive from the same Action, all three renderers still produce identical SSR markup.
+
+| Renderer | Binding | Host call |
+|:--|:--|:--|
+| Web | delegation script injected by `renderDocument` | `window.__linkerframeHost.dispatch(action)` (hash routing fallback) |
+| React | real `onClick` / `onChange` / `onSubmit` props | `dispatch(action)` |
+| Vue | `onClick` / `onSubmit` props (= `@click` / `@submit`) | `dispatch(action)` |
+
+Form submission merges the DOM field values into `payload.fields` before dispatch, so a `submit` action always carries the form's data.
+
+### 11.2 The LinkerHost contract
+
+Renderers depend on one interface and nothing else:
+
+```ts
+interface LinkerHost {
+  dispatch(action: Action): unknown;
+  navigate(route: string, params?: Record<string, string>): unknown;
+  call(name: string, payload?: Record<string, unknown>): unknown;
+  set(path: string, value: unknown): void;
+  getState(): Record<string, unknown>;
+}
+```
+
+`@linkerframe/runtime` is the default implementation and can be replaced wholesale (Redux, Vuex, a real history router) without touching any renderer.
+
+### 11.3 Router, store, side effects, lifecycle, persistence
+
+- **Router** — `createRouter({ routes, initial })`. Routes are `path → page factory`; `:param` segments and query strings become `RouteContext`; `navigate` pushes a back stack, `back()` pops it.
+- **Store** — `createStore(initial)` exposes `get` / `set` / `update` / `subscribe` / `snapshot` with path syntax `a.b[0].c`. `set` auto-creates intermediate levels; `subscribe` filters by path ancestry.
+- **Side effects** — `call` looks up a handler registered via `host.register(name, handler)`. Calls are async and cancellable: starting a new call to the same handler aborts the previous `ctx.signal`. State transitions (`loading → success | error | cancelled`) are observable through `host.onCall`.
+- **Lifecycle** — `PageDefinition.lifecycle = { onMount, onUnmount, onFocus }`; the host fires `onUnmount` then `onFocus` on route changes.
+- **Persistence** — the host receives an injected `StorageAdapter`; it never touches `localStorage` directly. `persist()` / `hydrate()` round-trip the state tree (optionally limited by `persistPaths`).
+
+---
+
+## 12. Extension mechanism
+
+### 12.1 Native escape hatch
+
+Any node may be `{ kind: 'native', name, props }`. The shared layer renders a dashed placeholder carrying `data-lf-native` and `data-lf-props`; the Web renderer logs a one-time warning. React and Vue accept a component registry:
+
+```ts
+const NodeView = createNodeView(React.createElement, {
+  components: { DeliveryMap: MyMapComponent },
+});
+```
+
+### 12.2 Capability manifest
+
+An app declares what `call` may touch. The runtime rejects undeclared capabilities (`LF6001`) and network targets outside the allow-list (`LF6002`). Only `call` targets whose namespace is a declared capability (`network.*`, `storage.*`, `camera.*`, …) are checked, so ordinary handlers such as `orders.create` are unaffected.
+
+```ts
+capabilities: {
+  network: { hosts: ['api.example.com'] },
+  storage: true, notifications: false, clipboard: false, camera: false, webview: false,
+}
+```
+
+### 12.3 Registering a third-party node
+
+1. Add the kind to the `UINode` union in `packages/core/src/spec.ts`; run `npm run schema`.
+2. Add a `case` in `renderKind()` (`packages/renderer-shared/src/tree.ts`); the exhaustive `never` check forces it.
+3. Prefer the `components` registry over new IR nodes for framework-specific rendering.
+
+---
+
+## 13. Roadmap
 
 - [x] Page Spec (IR) type system + stable ids
 - [x] Compiler (normalization / validation / token loading / i18n validation)
@@ -403,6 +492,8 @@ Migrated output is validated again, so a migration can never silently produce an
 - [x] IR JSON Schema (generated) + `validateIR` / `migrateIR`
 - [x] Aggregated diagnostics with stable codes + CLI `--format json`
 - [x] DTCG import/export, aliases, theme `extends`, contrast checks
+- [x] Component vocabulary (46 nodes) + event protocol + `@linkerframe/runtime`
+- [x] Native escape hatch, capability manifest, CLI `validate` / `dev`, multi-page demo
 - [ ] Flutter / SwiftUI renderers — **not implemented**
 - [ ] Go / Rust backend SDKs (emitting the same IR)
 - [ ] Remote patches / SDUI hot updates
