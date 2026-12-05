@@ -31,6 +31,23 @@ function childrenOf(node: UINode): UINode[] {
   return 'children' in node && Array.isArray(node.children) ? node.children : [];
 }
 
+/**
+ * 一个节点里「嵌套的 UI 子节点」：普通 children，外加 virtualList 的 itemTemplate。
+ * 稳定 id 分配、节点计数、递归校验都走这里，保证三者口径一致。
+ */
+function nestedNodes(node: UINode): { node: UINode; key: string }[] {
+  const out: { node: UINode; key: string }[] = [];
+  if ('children' in node && Array.isArray(node.children)) {
+    node.children.forEach((child, i) => {
+      out.push({ node: child, key: `children[${i}]` });
+    });
+  }
+  if (node.kind === 'virtualList' && node.itemTemplate) {
+    out.push({ node: node.itemTemplate, key: 'itemTemplate' });
+  }
+  return out;
+}
+
 function isTextRef(value: unknown): value is TextRef {
   return (
     typeof value === 'object' && value !== null && typeof (value as { t?: unknown }).t === 'string'
@@ -122,16 +139,19 @@ function collectI18nConfig(i18n: I18nConfig | undefined, diagnostics: Diagnostic
 /** 深度遍历页面，收集所有结构 / 文本 / i18n 诊断（不提前抛错） */
 function collectNode(node: UINode, path: string, legacyPath: string, state: ValidationState): void {
   const here = `${legacyPath} (${node.kind})`;
+  const text = (value: LocalizedText | undefined, field: string): void =>
+    collectTextRef(value, path, here, field, state);
+
   switch (node.kind) {
     case 'screen':
-      collectTextRef(node.title, path, here, 'title', state);
+      text(node.title, 'title');
       break;
     case 'header':
-      collectTextRef(node.title, path, here, 'title', state);
-      collectTextRef(node.subtitle, path, here, 'subtitle', state);
+      text(node.title, 'title');
+      text(node.subtitle, 'subtitle');
       break;
     case 'text':
-      collectTextRef(node.text, path, here, 'text', state);
+      text(node.text, 'text');
       break;
     case 'statGrid':
       node.items.forEach((item, i) => {
@@ -140,26 +160,144 @@ function collectNode(node: UINode, path: string, legacyPath: string, state: Vali
       break;
     case 'list':
       node.items.forEach((item, i) => {
-        collectTextRef(item.title, `${path}.items[${i}]`, `${here}.items[${i}]`, 'title', state);
-        collectTextRef(
-          item.subtitle,
-          `${path}.items[${i}]`,
-          `${here}.items[${i}]`,
-          'subtitle',
-          state,
-        );
-        collectTextRef(item.meta, `${path}.items[${i}]`, `${here}.items[${i}]`, 'meta', state);
+        const p = `${path}.items[${i}]`;
+        const h = `${here}.items[${i}]`;
+        collectTextRef(item.title, p, h, 'title', state);
+        collectTextRef(item.subtitle, p, h, 'subtitle', state);
+        collectTextRef(item.meta, p, h, 'meta', state);
+        collectTextRef(item.badge, p, h, 'badge', state);
       });
       break;
     case 'card':
-      collectTextRef(node.title, path, here, 'title', state);
+      text(node.title, 'title');
       break;
     case 'button':
-      collectTextRef(node.label, path, here, 'label', state);
+      text(node.label, 'label');
       break;
+    // 纯布局 / 无文本节点：只需递归子节点
     case 'row':
     case 'divider':
     case 'spacer':
+    case 'column':
+    case 'grid':
+    case 'stack':
+    case 'scroll':
+    case 'safeArea':
+    case 'icon':
+    case 'slider':
+    case 'skeleton':
+    case 'pagination':
+    case 'native':
+    case 'virtualList':
+      break;
+    case 'section':
+      text(node.title, 'title');
+      text(node.subtitle, 'subtitle');
+      break;
+    case 'image':
+      text(node.alt, 'alt');
+      break;
+    case 'badge':
+      text(node.text, 'text');
+      break;
+    case 'avatar':
+      text(node.name, 'name');
+      break;
+    case 'chip':
+    case 'tag':
+      text(node.label, 'label');
+      break;
+    case 'input':
+    case 'textarea':
+      text(node.label, 'label');
+      text(node.placeholder, 'placeholder');
+      break;
+    case 'switch':
+    case 'checkbox':
+      text(node.label, 'label');
+      break;
+    case 'radioGroup':
+      node.options.forEach((option, i) => {
+        collectTextRef(
+          option.label,
+          `${path}.options[${i}]`,
+          `${here}.options[${i}]`,
+          'label',
+          state,
+        );
+      });
+      break;
+    case 'select':
+      text(node.label, 'label');
+      node.options.forEach((option, i) => {
+        collectTextRef(
+          option.label,
+          `${path}.options[${i}]`,
+          `${here}.options[${i}]`,
+          'label',
+          state,
+        );
+      });
+      break;
+    case 'form':
+      text(node.title, 'title');
+      text(node.submitLabel, 'submitLabel');
+      break;
+    case 'alert':
+      text(node.title, 'title');
+      text(node.message, 'message');
+      break;
+    case 'toast':
+      text(node.message, 'message');
+      break;
+    case 'modal':
+    case 'sheet':
+      text(node.title, 'title');
+      break;
+    case 'progress':
+      text(node.label, 'label');
+      break;
+    case 'empty':
+      text(node.title, 'title');
+      text(node.description, 'description');
+      break;
+    case 'tabs':
+      node.items.forEach((tab, i) => {
+        collectTextRef(tab.label, `${path}.items[${i}]`, `${here}.items[${i}]`, 'label', state);
+      });
+      break;
+    case 'navBar':
+      text(node.title, 'title');
+      text(node.subtitle, 'subtitle');
+      break;
+    case 'listItem':
+      text(node.title, 'title');
+      text(node.subtitle, 'subtitle');
+      text(node.meta, 'meta');
+      break;
+    case 'breadcrumb':
+      node.items.forEach((item, i) => {
+        collectTextRef(item.label, `${path}.items[${i}]`, `${here}.items[${i}]`, 'label', state);
+      });
+      break;
+    case 'table':
+      node.columns.forEach((column, i) => {
+        collectTextRef(
+          column.title,
+          `${path}.columns[${i}]`,
+          `${here}.columns[${i}]`,
+          'title',
+          state,
+        );
+      });
+      node.rows.forEach((row, i) => {
+        for (const key of Object.keys(row)) {
+          collectTextRef(row[key], `${path}.rows[${i}]`, `${here}.rows[${i}]`, key, state);
+        }
+      });
+      break;
+    case 'chart':
+      text(node.title, 'title');
       break;
     default: {
       const unknown = (node as { kind?: string }).kind;
@@ -175,10 +313,8 @@ function collectNode(node: UINode, path: string, legacyPath: string, state: Vali
     }
   }
 
-  if ('children' in node && Array.isArray(node.children)) {
-    node.children.forEach((child, i) => {
-      collectNode(child, `${path}.children[${i}]`, `${legacyPath}.children[${i}]`, state);
-    });
+  for (const { node: child, key } of nestedNodes(node)) {
+    collectNode(child, `${path}.${key}`, `${legacyPath}.${key}`, state);
   }
 }
 
@@ -187,19 +323,30 @@ function collectNode(node: UINode, path: string, legacyPath: string, state: Vali
  * 因此同一进程内多次编译、以及跨进程重新编译，同输入的 id 都完全一致。
  * 例：dashboard.screen.1.card.2.statGrid.1
  */
-function normalize(node: UINode, prefix: string, index: number): UINode {
-  const id = node.id ?? `${prefix}.${node.kind}.${index + 1}`;
+function normalize(node: UINode, parentId: string, key: string): UINode {
+  const id = node.id ?? `${parentId}.${key}`;
   const base = { ...node, id } as UINode;
 
   if ('children' in base) {
-    const kids = childrenOf(node);
-    (base as { children: UINode[] }).children = kids.map((c, i) => normalize(c, id, i));
+    (base as { children: UINode[] }).children = childrenOf(node).map((child, i) =>
+      normalize(child, id, `${child.kind}.${i + 1}`),
+    );
+  }
+  if (node.kind === 'virtualList') {
+    (base as { itemTemplate: UINode }).itemTemplate = normalize(
+      node.itemTemplate,
+      id,
+      'itemTemplate',
+    );
   }
   return base;
 }
 
 function count(node: UINode): number {
-  return 1 + childrenOf(node).reduce((acc, c) => acc + count(c), 0);
+  let total = 1;
+  for (const child of childrenOf(node)) total += count(child);
+  if (node.kind === 'virtualList') total += count(node.itemTemplate);
+  return total;
 }
 
 export function compile(page: PageDefinition): CompiledPage {
@@ -238,7 +385,8 @@ export function compile(page: PageDefinition): CompiledPage {
   if (diagnostics.length > 0) throw new CompileError(diagnostics);
 
   const theme = getTheme(page.theme);
-  const spec = normalize(page.root, page.route || 'page', 0);
+  const route = page.route || 'page';
+  const spec = normalize(page.root, route, `${page.root.kind}.1`);
   return {
     irVersion: IR_VERSION,
     route: page.route,
@@ -246,6 +394,9 @@ export function compile(page: PageDefinition): CompiledPage {
     spec,
     nodeCount: count(spec),
     createdAt: new Date().toISOString(),
-    i18n: page.i18n,
+    // 省略而不是写成 undefined：undefined 仍是自有属性，会让 schema 校验误判类型
+    ...(page.i18n ? { i18n: page.i18n } : {}),
+    ...(page.capabilities ? { capabilities: page.capabilities } : {}),
+    ...(page.lifecycle ? { lifecycle: page.lifecycle } : {}),
   };
 }

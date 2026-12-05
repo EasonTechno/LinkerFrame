@@ -34,6 +34,8 @@ export const DiagnosticCodes = {
   UNKNOWN_NODE_KIND: 'LF1004',
   /** 文本字段既不是 string 也不是 { t: key } */
   TEXT_FIELD_INVALID: 'LF1005',
+  /** 事件 Action 结构非法（未知 type / 空 target） */
+  ACTION_INVALID: 'LF1006',
   /** { t: key } 引用了默认语言里不存在的 key */
   UNKNOWN_I18N_KEY: 'LF2001',
   /** 使用了 { t: key } 但页面未定义 i18n */
@@ -68,6 +70,14 @@ export const DiagnosticCodes = {
   DTCG_BASE_UNKNOWN: 'LF5005',
   /** DTCG 文档不是合法 JSON 对象 */
   DTCG_DOCUMENT_INVALID: 'LF5006',
+  /** call 目标所需能力未被应用声明 */
+  CAPABILITY_DENIED: 'LF6001',
+  /** network 能力未放行请求的 host */
+  NETWORK_HOST_DENIED: 'LF6002',
+  /** call 指向未注册的 handler */
+  CALL_HANDLER_UNKNOWN: 'LF6003',
+  /** 路由不存在 / 无法匹配 */
+  ROUTE_NOT_FOUND: 'LF7001',
   /** CLI 无法加载页面文件（非 IR 诊断，保持 CLI 可机器读取） */
   PAGE_LOAD_FAILED: 'LF9001',
 } as const;

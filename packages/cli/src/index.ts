@@ -1,8 +1,11 @@
-// LinkerFrame CLI —— build：页面文件 → IR；render：页面文件 → 目标产物。
+// LinkerFrame CLI —— build：页面文件 → IR；render：页面文件 → 目标产物；
+// validate：只跑诊断；dev：起一个最小 dev server 预览。
 //
 // 用法：
 //   linkerframe build <page-file> [--out <file>]
 //   linkerframe render --to web|react|vue <page-file> [--out <file|dir>]
+//   linkerframe validate <page-file> [--format human|json]
+//   linkerframe dev <page-file> [--port 5173]
 //   linkerframe --help | --version
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +21,7 @@ import {
   VERSION,
 } from '../../core/src/index.ts';
 import { renderDocument } from '../../renderer-web/src/index.ts';
+import { startDevServer } from './dev.ts';
 import { emitReactSource, emitVueSource } from './emit.ts';
 import { loadPageDefinition } from './load.ts';
 
@@ -45,6 +49,8 @@ const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 U
   linkerframe render --to web <page-file> [--out <p>] [--locale <tag>] 渲染为完整 HTML 文档
   linkerframe render --to react <page-file> [--out <p>] [--locale <tag>] 生成可运行的 React 组件源码（.ts）
   linkerframe render --to vue <page-file> [--out <p>] [--locale <tag>]   生成可运行的 Vue h() 组件源码（.ts）
+  linkerframe validate <page-file> [--format human|json]               只跑编译与 schema 校验，输出诊断
+  linkerframe dev <page-file> [--port 5173] [--locale <tag>]           起一个最小 dev server 供手验
   linkerframe --help                                                  显示帮助
   linkerframe --version                                               显示版本
 
@@ -54,6 +60,7 @@ const HELP = `LinkerFrame —— 写一次后端页面逻辑，编译出多端 U
            页面没有 i18n 时使用 en。未知 locale 会报错并列出可用语言。
   --format human|json  诊断输出格式，默认 human；json 时输出 { ok, diagnostics, … }。
            编译错误会一次聚合全部诊断（稳定错误码如 LF1001 / LF2001）。
+  --port dev server 监听端口，默认 5173；dev 打印地址后保持运行，Ctrl-C 退出。
   省略 --out 时产物打印到标准输出，便于管道组合。
   page-file 需导出 PageDefinition：default / page（对象，或返回对象的零参函数）。
 `;
@@ -218,7 +225,8 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
   }
 
   const [command, ...rest] = argv;
-  if (command !== 'build' && command !== 'render') {
+  const COMMANDS = ['build', 'render', 'validate', 'dev'] as const;
+  if (!COMMANDS.includes(command as (typeof COMMANDS)[number])) {
     io.stderr(`❌ 未知命令：${command}\n\n${HELP}`);
     return 2;
   }
@@ -262,8 +270,36 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
     format = formatFlag;
   }
 
+  const pagePath = resolve(io.cwd ?? process.cwd(), pageFile);
+
+  // dev：起一个最小 dev server；不编译一次就退出，而是持续服务
+  if (command === 'dev') {
+    const rawPort = flags.port;
+    const port = rawPort === undefined ? 5173 : Number(rawPort);
+    if (!Number.isInteger(port) || port < 0) {
+      io.stderr(
+        `❌ --port 必须是整数端口，收到：${typeof rawPort === 'string' ? rawPort : '（缺失）'}\n`,
+      );
+      return 2;
+    }
+    try {
+      const server = await startDevServer({
+        load: () => loadPageDefinition(pagePath),
+        port,
+        host: '127.0.0.1',
+      });
+      io.stdout(`LinkerFrame dev server 已启动：${server.url}\n`);
+      io.stdout('  刷新浏览器即可看到最新编译结果；Ctrl-C 退出。\n');
+      // 持续运行，直到进程被中断
+      await new Promise<void>(() => undefined);
+      return 0;
+    } catch (err) {
+      return emitError(err, format, io);
+    }
+  }
+
   try {
-    const definition = await loadPageDefinition(resolve(io.cwd ?? process.cwd(), pageFile));
+    const definition = await loadPageDefinition(pagePath);
     const page = compile(definition);
 
     // 校验 locale 必须真实存在于页面的 i18n 表中；无 i18n 时只有默认 en。
@@ -279,6 +315,32 @@ export async function runCli(argv: string[], partialIO: Partial<CliIO> = {}): Pr
 
     // 对比度只作为 warning 诊断暴露，绝不阻塞编译/渲染。
     const contrast = checkContrast(page.theme, { level: 'AA' });
+
+    // validate：只跑编译与 schema 校验，不写任何文件
+    if (command === 'validate') {
+      const diagnostics: Diagnostic[] = [...contrast];
+      if (format === 'json') {
+        io.stdout(
+          `${JSON.stringify(
+            {
+              ok: true,
+              route: page.route,
+              irVersion: page.irVersion,
+              nodeCount: page.nodeCount,
+              diagnostics,
+            },
+            null,
+            2,
+          )}\n`,
+        );
+        return 0;
+      }
+      io.stdout(
+        `✅ ${page.route} 校验通过：irVersion ${page.irVersion}，${page.nodeCount} 个节点，${diagnostics.length} 条提示\n`,
+      );
+      writeContrastWarnings(diagnostics, format, io);
+      return 0;
+    }
 
     if (command === 'build') {
       const json = toIrJson(page);

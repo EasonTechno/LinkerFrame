@@ -27,6 +27,7 @@ const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 const PACKAGES = [
   'core',
   'renderer-shared',
+  'runtime',
   'renderer-web',
   'renderer-react',
   'renderer-vue',
@@ -36,6 +37,7 @@ const PACKAGES = [
 const PACKAGE_NAMES = {
   core: '@linkerframe/core',
   'renderer-shared': '@linkerframe/renderer-shared',
+  runtime: '@linkerframe/runtime',
   'renderer-web': '@linkerframe/renderer-web',
   'renderer-react': '@linkerframe/renderer-react',
   'renderer-vue': '@linkerframe/renderer-vue',
@@ -43,7 +45,7 @@ const PACKAGE_NAMES = {
 };
 
 const CROSS_PACKAGE_IMPORT =
-  /(['"])(?:\.\.\/)+(core|renderer-shared|renderer-web|renderer-react|renderer-vue)\/src\/index\.ts\1/g;
+  /(['"])(?:\.\.\/)+(core|renderer-shared|runtime|renderer-web|renderer-react|renderer-vue)\/src\/index\.ts\1/g;
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

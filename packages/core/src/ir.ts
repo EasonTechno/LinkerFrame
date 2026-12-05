@@ -13,7 +13,7 @@ import {
 } from './diagnostics.ts';
 import { IR_SCHEMA } from './ir-schema.generated.ts';
 import { IR_VERSION, type IRVersion } from './spec.ts';
-import type { I18nConfig, UINode } from './spec.ts';
+import type { CapabilityDeclaration, I18nConfig, LifecycleHooks, UINode } from './spec.ts';
 import type { ThemeTokens } from './tokens.ts';
 
 /**
@@ -30,6 +30,10 @@ export interface IRArtifact {
   /** ISO-8601 时间戳；审计快照可省略 */
   createdAt?: string;
   i18n?: I18nConfig;
+  /** 应用能力清单（可选）：运行时据此校验 call 是否越权 */
+  capabilities?: CapabilityDeclaration;
+  /** 页面生命周期声明位（可选） */
+  lifecycle?: LifecycleHooks;
 }
 
 /** validateIR 的结果：ok 为 true 时 diagnostics 必为空 */

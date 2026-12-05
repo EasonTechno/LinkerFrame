@@ -4,6 +4,141 @@
   "title": "LinkerFrame IR artifact",
   "description": "Generated from packages/core/src/ir.ts (IRArtifact) and the types it references. Do not edit by hand; run `npm run schema`.",
   "$defs": {
+    "Action": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "target": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "type",
+        "target"
+      ]
+    },
+    "ActionType": {
+      "type": "string",
+      "enum": [
+        "submit",
+        "navigate",
+        "call",
+        "set",
+        "open"
+      ]
+    },
+    "BindRef": {
+      "type": "object",
+      "properties": {
+        "bind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bind"
+      ]
+    },
+    "BreadcrumbItem": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        }
+      },
+      "required": [
+        "label"
+      ]
+    },
+    "CapabilityDeclaration": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "$ref": "#/$defs/NetworkCapability"
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "notifications": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "clipboard": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "webview": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        }
+      }
+    },
+    "ChartPoint": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    },
+    "ChartType": {
+      "type": "string",
+      "enum": [
+        "bar",
+        "line",
+        "pie"
+      ]
+    },
     "I18nConfig": {
       "type": "object",
       "properties": {
@@ -48,6 +183,12 @@
         },
         "i18n": {
           "$ref": "#/$defs/I18nConfig"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/CapabilityDeclaration"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/LifecycleHooks"
         }
       },
       "required": [
@@ -57,6 +198,20 @@
         "spec",
         "nodeCount"
       ]
+    },
+    "LifecycleHooks": {
+      "type": "object",
+      "properties": {
+        "onMount": {
+          "$ref": "#/$defs/Action"
+        },
+        "onUnmount": {
+          "$ref": "#/$defs/Action"
+        },
+        "onFocus": {
+          "$ref": "#/$defs/Action"
+        }
+      }
     },
     "ListItem": {
       "type": "object",
@@ -94,6 +249,22 @@
             "danger",
             "neutral"
           ]
+        },
+        "image": {
+          "type": "string"
+        },
+        "badge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/TextRef"
+            }
+          ]
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
         }
       },
       "required": [
@@ -108,6 +279,64 @@
         {
           "$ref": "#/$defs/TextRef"
         }
+      ]
+    },
+    "NetworkCapability": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "hosts"
+      ]
+    },
+    "NodeEvents": {
+      "type": "object",
+      "properties": {
+        "press": {
+          "$ref": "#/$defs/Action"
+        },
+        "change": {
+          "$ref": "#/$defs/Action"
+        },
+        "submit": {
+          "$ref": "#/$defs/Action"
+        },
+        "focus": {
+          "$ref": "#/$defs/Action"
+        },
+        "blur": {
+          "$ref": "#/$defs/Action"
+        }
+      }
+    },
+    "Option": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    },
+    "SafeEdge": {
+      "type": "string",
+      "enum": [
+        "top",
+        "right",
+        "bottom",
+        "left"
       ]
     },
     "StatItem": {
@@ -134,6 +363,50 @@
       "required": [
         "label",
         "value"
+      ]
+    },
+    "TabItem": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "value": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    },
+    "TableColumn": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "title"
       ]
     },
     "TextRef": {
@@ -304,6 +577,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "screen"
             },
@@ -342,6 +621,12 @@
             },
             "gap": {
               "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
             },
             "kind": {
               "const": "header"
@@ -395,6 +680,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "text"
             },
@@ -436,6 +727,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "statGrid"
             },
@@ -474,6 +771,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "list"
             },
@@ -508,6 +811,12 @@
             },
             "gap": {
               "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
             },
             "kind": {
               "const": "card"
@@ -554,6 +863,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "row"
             },
@@ -596,6 +911,12 @@
             },
             "gap": {
               "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
             },
             "kind": {
               "const": "button"
@@ -641,6 +962,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "divider"
             }
@@ -669,6 +996,12 @@
             "gap": {
               "type": "number"
             },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
             "kind": {
               "const": "spacer"
             },
@@ -678,6 +1011,1964 @@
           },
           "required": [
             "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "column"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            },
+            "align": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "stretch"
+              ]
+            },
+            "justify": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "between",
+                "end"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "grid"
+            },
+            "columns": {
+              "type": "number"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "stack"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            },
+            "align": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "scroll"
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "vertical",
+                "horizontal"
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "safeArea"
+            },
+            "edges": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SafeEdge"
+              }
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "section"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "image"
+            },
+            "src": {
+              "type": "string"
+            },
+            "alt": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "aspect": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "fit": {
+              "type": "string",
+              "enum": [
+                "cover",
+                "contain"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "src"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "icon"
+            },
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "badge"
+            },
+            "text": {
+              "$ref": "#/$defs/LocalizedText"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "avatar"
+            },
+            "src": {
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "size": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "chip"
+            },
+            "label": {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            "selected": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "label"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "tag"
+            },
+            "label": {
+              "$ref": "#/$defs/LocalizedText"
+            }
+          },
+          "required": [
+            "kind",
+            "label"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "input"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "number",
+                "text",
+                "password",
+                "email"
+              ]
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "placeholder": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "textarea"
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "placeholder": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            },
+            "rows": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "switch"
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "checked": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "checkbox"
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "checked": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "radioGroup"
+            },
+            "name": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Option"
+              }
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "options"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "select"
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Option"
+              }
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "options"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "slider"
+            },
+            "name": {
+              "type": "string"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "step": {
+              "type": "number"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "form"
+            },
+            "name": {
+              "type": "string"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            },
+            "submitLabel": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "alert"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "message": {
+              "$ref": "#/$defs/LocalizedText"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "toast"
+            },
+            "message": {
+              "$ref": "#/$defs/LocalizedText"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "modal"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "open": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                }
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "sheet"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "open": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                }
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UINode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "progress"
+            },
+            "value": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "skeleton"
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "rounded": {
+              "anyOf": [
+                {
+                  "const": false
+                },
+                {
+                  "const": true
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "empty"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "tabs"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TabItem"
+              }
+            },
+            "active": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/BindRef"
+                }
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "navBar"
+            },
+            "title": {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "back": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "required": [
+            "kind",
+            "title"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "listItem"
+            },
+            "title": {
+              "$ref": "#/$defs/LocalizedText"
+            },
+            "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            },
+            "meta": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "title"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "breadcrumb"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/BreadcrumbItem"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "pagination"
+            },
+            "page": {
+              "type": "number"
+            },
+            "pageCount": {
+              "type": "number"
+            },
+            "prev": {
+              "$ref": "#/$defs/Action"
+            },
+            "next": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "required": [
+            "kind",
+            "page",
+            "pageCount"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "table"
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TableColumn"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/LocalizedText"
+                }
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "columns",
+            "rows"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "chart"
+            },
+            "chart": {
+              "$ref": "#/$defs/ChartType"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ChartPoint"
+              }
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/TextRef"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "chart",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "virtualList"
+            },
+            "itemTemplate": {
+              "$ref": "#/$defs/UINode"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "limit": {
+              "type": "number"
+            },
+            "estimate": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "itemTemplate",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "brand",
+                "accent",
+                "success",
+                "warn",
+                "danger",
+                "neutral"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "span": {
+              "type": "number"
+            },
+            "on": {
+              "$ref": "#/$defs/NodeEvents"
+            },
+            "kind": {
+              "const": "native"
+            },
+            "name": {
+              "type": "string"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "kind",
+            "name"
           ]
         }
       ]

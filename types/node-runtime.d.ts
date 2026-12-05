@@ -37,6 +37,29 @@ declare module 'node:os' {
   export function tmpdir(): string;
 }
 
+declare module 'node:http' {
+  export interface IncomingMessage {
+    url?: string;
+    method?: string;
+  }
+
+  export interface ServerResponse {
+    statusCode: number;
+    setHeader(name: string, value: string): void;
+    end(body?: string): void;
+  }
+
+  export interface Server {
+    listen(port: number, hostname: string, callback?: () => void): void;
+    close(callback?: () => void): void;
+    address(): { port: number } | string | null;
+  }
+
+  export function createServer(
+    handler: (req: IncomingMessage, res: ServerResponse) => void,
+  ): Server;
+}
+
 declare module 'node:child_process' {
   export interface SpawnSyncReturns {
     status: number | null;
@@ -63,6 +86,11 @@ declare module 'node:assert/strict' {
     deepEqual(actual: unknown, expected: unknown, message?: string): void;
     ok(value: unknown, message?: string): asserts value;
     match(value: string, regexp: RegExp, message?: string): void;
+    rejects(
+      fn: () => unknown,
+      expected?: RegExp | Error | ((error: unknown) => boolean),
+      message?: string,
+    ): Promise<void>;
     throws(
       fn: () => unknown,
       expected?: RegExp | Error | ((error: unknown) => boolean),
@@ -78,6 +106,7 @@ declare class URL {
   constructor(input: string, base?: string | URL);
   readonly href: string;
   readonly pathname: string;
+  readonly hostname: string;
 }
 
 interface ImportMeta {
@@ -95,7 +124,18 @@ declare const process: {
   stderr: { write(text: string): boolean };
 };
 
+declare function setTimeout(callback: () => void, ms?: number): unknown;
+
+declare interface Response {
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+}
+
+declare function fetch(input: string, init?: Record<string, unknown>): Promise<Response>;
+
 declare const console: {
   log(...data: unknown[]): void;
   error(...data: unknown[]): void;
+  warn(...data: unknown[]): void;
 };
