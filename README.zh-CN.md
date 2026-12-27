@@ -613,6 +613,25 @@ LinkerFrame/
 
 ---
 
+## ✦ 产品矩阵 · Zak Matrix
+
+<p align="center"><img src="assets/matrix-overview.svg" alt="Zak 产品矩阵总览" width="100%" /></p>
+
+| 层级 | 产品 | 一句话定位 | 发布 |
+| --- | --- | --- | --- |
+| 用户级 | [ZakChat](https://github.com/EasonTechno/ZakChat) | 独立即时通讯客户端（Android + Rust 服务端） | [Releases](https://github.com/EasonTechno/ZakChat/releases) |
+| 用户级 | [ZakMusic](https://github.com/EasonTechno/ZakMusic) | 个人音乐应用 | [Releases](https://github.com/EasonTechno/ZakMusic/releases) |
+| 用户级 | [ZakTodo](https://github.com/EasonTechno/ZakTodo) | 跨平台待办与日历（Android / iOS / Web + 服务端） | [Releases](https://github.com/EasonTechno/ZakTodo/releases) |
+| 开发者级 | **[LinkerFrame](https://github.com/EasonTechno/LinkerFrame)** | 写一次后端页面逻辑，编译 React / Vue / Flutter 多端 UI | [Releases](https://github.com/EasonTechno/LinkerFrame/releases) |
+| 竞赛生态 | [USACO AKer](https://github.com/EasonTechno/USACO-AKer) | USACO 竞赛备赛桌面工作台 | [Releases](https://github.com/EasonTechno/USACO-AKer/releases) |
+| 竞赛生态 | [USACO Cert](https://github.com/EasonTechno/USACO-Cert) | USACO 成绩纪念证书申请与验证（非官方） | [Releases](https://github.com/EasonTechno/USACO-Cert/releases) |
+
+> **归档（暂停维护）**：InstaBox · ZakAgent — 保留归档，不再更新。
+> **发布渠道**：矩阵项目统一以 GitHub 为唯一发布渠道（源码 + Releases）；Gitee 仅保留私有归档，不再自动同步。
+> 🌐 个人主页：[imnzak.cn](https://imnzak.cn) · 作者：[Eason Zhao (@EasonTechno)](https://github.com/EasonTechno)
+
+---
+
 ## ✦ 贡献
 
 欢迎 Issue 与 PR。这个项目在**早期预览**阶段，方向与边界都还在打磨 —— 如果你也厌倦了「换后端就重写前端」，非常欢迎一起把它做出来。

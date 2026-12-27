@@ -623,6 +623,25 @@ LinkerFrame/
 
 ---
 
+## ✦ Part of Zak Matrix · 产品矩阵
+
+<p align="center"><img src="assets/matrix-overview.svg" alt="Zak Matrix overview" width="100%" /></p>
+
+| Level | Product | One-liner | Release |
+| --- | --- | --- | --- |
+| User apps | [ZakChat](https://github.com/EasonTechno/ZakChat) | Independent IM client (Android + Rust server) | [Releases](https://github.com/EasonTechno/ZakChat/releases) |
+| User apps | [ZakMusic](https://github.com/EasonTechno/ZakMusic) | Personal music app | [Releases](https://github.com/EasonTechno/ZakMusic/releases) |
+| User apps | [ZakTodo](https://github.com/EasonTechno/ZakTodo) | Cross-platform todo & calendar (Android / iOS / Web + server) | [Releases](https://github.com/EasonTechno/ZakTodo/releases) |
+| Developer tools | **[LinkerFrame](https://github.com/EasonTechno/LinkerFrame)** | Write backend page logic once; compile to React / Vue / Flutter UI | [Releases](https://github.com/EasonTechno/LinkerFrame/releases) |
+| Contest ecosystem | [USACO AKer](https://github.com/EasonTechno/USACO-AKer) | USACO contest prep desktop workbench | [Releases](https://github.com/EasonTechno/USACO-AKer/releases) |
+| Contest ecosystem | [USACO Cert](https://github.com/EasonTechno/USACO-Cert) | Commemorative USACO certificates (unofficial) | [Releases](https://github.com/EasonTechno/USACO-Cert/releases) |
+
+> **Archived**: InstaBox · ZakAgent — archived, no longer maintained.
+> **Release channel**: all Zak Matrix projects ship on GitHub (source + Releases). Gitee keeps private archives only and is no longer auto-synced.
+> 🌐 Homepage: [imnzak.cn](https://imnzak.cn) · Author: [Eason Zhao (@EasonTechno)](https://github.com/EasonTechno)
+
+---
+
 ## ✦ Contributing
 
 Issues and PRs are welcome. The project is in **early preview**: its direction and boundaries are still being shaped. If you are also tired of "rewrite the frontend every time the backend changes", come build it with us.

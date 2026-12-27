@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="Zak 产品矩阵总览">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#080B16"/><stop offset="0.55" stop-color="#0E1226"/><stop offset="1" stop-color="#120E24"/></linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A5B4FC"/><stop offset="0.5" stop-color="#C084FC"/><stop offset="1" stop-color="#F472B6"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2140" stop-opacity="0.95"/><stop offset="1" stop-color="#141830" stop-opacity="0.95"/></linearGradient>
+    <radialGradient id="g1" cx="0.1" cy="0" r="0.7"><stop offset="0" stop-color="#8B5CF6" stop-opacity="0.35"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g2" cx="1" cy="1" r="0.7"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.3"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="1.4" r="1.4" fill="#fff" fill-opacity="0.05"/></pattern>
+  </defs>
+  <rect width="1200" height="560" fill="url(#bg)"/><rect width="1200" height="560" fill="url(#dots)"/>
+  <rect width="1200" height="560" fill="url(#g1)"/><rect width="1200" height="560" fill="url(#g2)"/>
+  <text x="60" y="72" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="15" font-weight="700" letter-spacing="4" fill="#A5B4FC">ZAK MATRIX · 产品矩阵</text>
+  <text x="60" y="128" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="42" font-weight="800" fill="url(#brand)">个人产品矩阵</text>
+  <text x="60" y="162" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="16" fill="#94A3B8">用户级产品 · 开发者工具 · 竞赛生态 — 统一在 GitHub 发布</text>
+
+  <g>
+    <rect x="60" y="198" width="340" height="150" rx="18" fill="url(#card)" stroke="#818CF8" stroke-opacity="0.45"/>
+    <text x="84" y="236" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#818CF8">用户级</text>
+    <text x="84" y="276" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="22" font-weight="700" fill="#E2E8F0">ZakChat · ZakMusic · ZakTodo</text>
+    <text x="84" y="308" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="14" fill="#94A3B8">即时通讯 / 音乐 / 待办与日历</text>
+
+    <rect x="430" y="198" width="340" height="150" rx="18" fill="url(#card)" stroke="#F472B6" stroke-opacity="0.45"/>
+    <text x="454" y="236" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#F472B6">开发者级</text>
+    <text x="454" y="276" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="22" font-weight="700" fill="#E2E8F0">LinkerFrame</text>
+    <text x="454" y="308" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="14" fill="#94A3B8">写一次后端页面逻辑，编译多端 UI</text>
+
+    <rect x="800" y="198" width="340" height="150" rx="18" fill="url(#card)" stroke="#22D3EE" stroke-opacity="0.45"/>
+    <text x="824" y="236" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#22D3EE">竞赛生态</text>
+    <text x="824" y="276" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="22" font-weight="700" fill="#E2E8F0">USACO AKer · USACO Cert</text>
+    <text x="824" y="308" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="14" fill="#94A3B8">备赛工作台 / 纪念证书</text>
+  </g>
+
+  <rect x="60" y="384" width="1080" height="112" rx="18" fill="#FFFFFF" fill-opacity="0.03" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <text x="84" y="424" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#94A3B8">ARCHIVED · 暂停维护</text>
+  <text x="84" y="460" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="17" fill="#CBD5E1">InstaBox · ZakAgent</text>
+  <text x="84" y="482" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="13" fill="#64748B">归档保留，不再更新</text>
+  <text x="1116" y="452" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#818CF8">imnzak.cn</text>
+  <text x="1116" y="476" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="12" fill="#64748B">Eason Zhao · @EasonTechno</text>
+</svg>
